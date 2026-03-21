@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiliSpeed – B站视频总结助手</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    header span.subtitle {
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    /* ── Main container ── */
+    main {
+      max-width: 1200px;
+      margin: 32px auto;
+      padding: 0 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── Side-by-side content row ── */
+    #content-row {
+      display: none;
+      flex-direction: row;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    #player-section {
+      display: none;
+      flex: 0 0 58%;
+      position: sticky;
+      top: 72px; /* clears the sticky header */
+    }
+    #summary-section {
+      flex: 1 1 0;
+      min-width: 280px;
+    }
+    @media (max-width: 960px) {
+      #content-row { flex-direction: column; }
+      #player-section { position: static; flex: none; width: 100%; }
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    /* ── Input section ── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    /* Wrapper so we can absolutely-position the clear button inside the input */
+    .url-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 36px 10px 14px; /* right padding for × button */
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+    input[type="text"]:focus { border-color: #3b82f6; background: #fff; }
+
+    /* × clear button inside the input */
+    #clear-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      padding: 4px 5px;
+      font-size: 1rem;
+      line-height: 1;
+      color: #9ca3af;
+      cursor: pointer;
+      border-radius: 4px;
+      display: none;         /* shown only when input has text */
+      font-weight: 400;
+    }
+    #clear-btn:hover { color: #374151; background: #f3f4f6; }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #e5e7eb; color: #374151; }
+    .btn-secondary:hover { background: #d1d5db; }
+
+    /* Paste button */
+    #paste-btn {
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── Error banner ── */
+    #error-banner {
+      display: none;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      position: relative;
+    }
+    #error-banner .close-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: #991b1b;
+      padding: 0;
+      font-weight: 400;
+    }
+
+    /* ── Status ── */
+    #status-msg {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #6b7280;
+      min-height: 18px;
+    }
+
+    /* ── Summary section ── */
+    #summary-section .section-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+    #video-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Embedded player ── */
+    #player-section { display: none; }
+    .player-wrap {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 */
+      height: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+    }
+    .player-wrap iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: 0;
+    }
+
+    /* ── Raw transcript panel ── */
+    #transcript-panel {
+      display: none;
+      margin-top: 16px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px 16px;
+      max-height: 320px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: #374151;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    #transcript-panel::-webkit-scrollbar { width: 4px; }
+    #transcript-panel::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+    #summary-content {
+      line-height: 1.7;
+      color: #374151;
+    }
+    /* Markdown content styling */
+    #summary-content h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 16px 0 6px;
+      color: #1a1a1a;
+    }
+    #summary-content h2:first-child { margin-top: 0; }
+    #summary-content ul, #summary-content ol {
+      padding-left: 20px;
+      margin: 4px 0 12px;
+    }
+    #summary-content li { margin-bottom: 4px; }
+    #summary-content p { margin-bottom: 10px; }
+
+    /* ── Chat section ── */
+    #chat-section { display: none; }
+    #chat-section .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    #chat-section .chat-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    #messages-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding: 4px 0 12px;
+      scroll-behavior: smooth;
+    }
+
+    /* Scrollbar */
+    #messages-area::-webkit-scrollbar { width: 4px; }
+    #messages-area::-webkit-scrollbar-track { background: transparent; }
+    #messages-area::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+    .bubble {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    .bubble.assistant {
+      align-self: flex-start;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #1a1a1a;
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #3b82f6;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    /* Markdown in bubbles */
+    .bubble h2, .bubble h3 { font-size: 0.95rem; margin: 10px 0 4px; }
+    .bubble ul, .bubble ol { padding-left: 18px; margin: 4px 0 8px; }
+    .bubble li { margin-bottom: 3px; }
+    .bubble p { margin-bottom: 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble code {
+      background: rgba(0,0,0,0.07);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    .bubble.user code { background: rgba(255,255,255,0.2); }
+
+    /* Chat input row */
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    textarea#chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafafa;
+      min-height: 42px;
+      max-height: 120px;
+    }
+    textarea#chat-input:focus { border-color: #3b82f6; background: #fff; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Thinking indicator ── */
+    .thinking {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 10px 14px;
+    }
+    .thinking span {
+      width: 7px;
+      height: 7px;
+      background: #9ca3af;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .thinking span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.4rem">🎬</span>
+  <div>
+    <h1>BiliSpeed</h1>
+  </div>
+  <span class="subtitle">B站视频总结助手</span>
+</header>
+
+<main>
+  <!-- Input section -->
+  <div class="card">
+    <div class="input-row">
+      <div class="url-wrap">
+        <input type="text" id="url-input" placeholder="粘贴 B站视频链接，例如 https://www.bilibili.com/video/BV..." />
+        <button id="clear-btn" title="清除" onclick="clearUrl()">✕</button>
+      </div>
+      <button class="btn-secondary" id="paste-btn" title="粘贴剪贴板" onclick="pasteUrl()">📋 粘贴</button>
+      <button class="btn-primary" id="summarize-btn" onclick="handleSummarize()">总结 ▶</button>
+    </div>
+    <div id="error-banner">
+      <span id="error-text"></span>
+      <button class="close-btn" onclick="hideError()">✕</button>
+    </div>
+    <div id="status-msg"></div>
+  </div>
+
+  <!-- Content row: player (left) + summary (right) -->
+  <div id="content-row">
+
+    <div class="card" id="player-section">
+      <div class="section-title" style="margin-bottom:12px;">视频播放</div>
+      <div class="player-wrap">
+        <iframe id="bili-player" allowfullscreen scrolling="no" allow="autoplay; fullscreen"></iframe>
+      </div>
+    </div>
+
+    <div class="card" id="summary-section">
+    <div class="section-title">视频信息</div>
+    <div id="video-title">
+      📺 <span id="title-text"></span>
+      <button class="btn-secondary" id="transcript-btn" onclick="toggleTranscript()"
+        style="font-size:0.78rem;padding:4px 10px;margin-left:auto;font-weight:500;">📄 查看原文</button>
+      <a id="notes-btn" href="/notes" target="_blank"
+        style="display:none;font-size:0.78rem;padding:4px 10px;font-weight:500;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;white-space:nowrap;margin-left:8px;">📝 打开笔记</a>
+    </div>
+    <div id="transcript-panel"></div>
+    <div class="section-title">内容总结</div>
+    <div id="summary-content"></div>
+  </div><!-- /#summary-section -->
+
+  </div><!-- /#content-row -->
+
+  <!-- Chat section -->
+  <div class="card" id="chat-section">
+    <div class="chat-header">
+      <h2>💬 继续提问</h2>
+      <button class="btn-secondary" onclick="resetAll()" style="font-size:0.82rem;padding:6px 14px;">换个视频</button>
+    </div>
+    <div id="messages-area"></div>
+    <div class="chat-input-row">
+      <textarea id="chat-input" rows="1" placeholder="输入问题，Enter 发送，Shift+Enter 换行…"></textarea>
+      <button class="btn-primary" id="send-btn" onclick="handleChat()">发送 ▶</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  let sessionId = null;
+  let videoUrl = null;
+  let bvid = null;
+  let platform = null;   // 'bilibili' | 'youtube' | null
+  let ytVideoId = null;
+  let streamingSummary = '';
+
+  function detectPlatform(url) {
+    if (/bilibili\.com|b23\.tv/i.test(url)) return 'bilibili';
+    if (/youtube\.com|youtu\.be/i.test(url)) return 'youtube';
+    return null;
+  }
+
+  function extractBvid(url) {
+    const m = url.match(/\/video\/(BV[a-zA-Z0-9]+)/i);
+    return m ? m[1] : null;
+  }
+
+  function extractYoutubeId(url) {
+    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  function initPlayer(url) {
+    const iframe = document.getElementById('bili-player');
+    platform = detectPlatform(url);
+    if (platform === 'bilibili') {
+      bvid = extractBvid(url);
+      if (bvid) {
+        iframe.src = `https://player.bilibili.com/player.html?bvid=${bvid}&page=1&t=0&autoplay=0`;
+        document.getElementById('player-section').style.display = 'block';
+      }
+    } else if (platform === 'youtube') {
+      ytVideoId = extractYoutubeId(url);
+      if (ytVideoId) {
+        iframe.src = `https://www.youtube.com/embed/${ytVideoId}?enablejsapi=1`;
+        document.getElementById('player-section').style.display = 'block';
+      }
+    }
+  }
+
+  function seekTo(secs) {
+    const iframe = document.getElementById('bili-player');
+    if (platform === 'youtube') {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [secs, true] }), 'https://www.youtube.com');
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
+    } else {
+      iframe.src = `https://player.bilibili.com/player.html?bvid=${bvid}&page=1&t=${secs}&autoplay=1`;
+    }
+    document.getElementById('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  function showError(msg) {
+    document.getElementById('error-text').textContent = msg;
+    document.getElementById('error-banner').style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-banner').style.display = 'none';
+  }
+
+  function setStatus(msg) {
+    document.getElementById('status-msg').textContent = msg;
+  }
+
+  function setSummarizeLoading(loading) {
+    const btn = document.getElementById('summarize-btn');
+    if (loading) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>处理中…';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '总结 ▶';
+    }
+  }
+
+  function setSendLoading(loading) {
+    const btn = document.getElementById('send-btn');
+    const input = document.getElementById('chat-input');
+    btn.disabled = loading;
+    input.disabled = loading;
+    btn.innerHTML = loading ? '<span class="spinner"></span>' : '发送 ▶';
+  }
+
+  function scrollMessages() {
+    const area = document.getElementById('messages-area');
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function addBubble(role, htmlContent) {
+    const area = document.getElementById('messages-area');
+    const div = document.createElement('div');
+    div.className = `bubble ${role}`;
+    div.innerHTML = htmlContent;
+    area.appendChild(div);
+    scrollMessages();
+    return div;
+  }
+
+  function addThinking() {
+    const area = document.getElementById('messages-area');
+    const div = document.createElement('div');
+    div.className = 'bubble assistant thinking';
+    div.id = 'thinking-bubble';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    area.appendChild(div);
+    scrollMessages();
+  }
+
+  function removeThinking() {
+    const el = document.getElementById('thinking-bubble');
+    if (el) el.remove();
+  }
+
+  function renderMd(text) {
+    return marked.parse(text || '');
+  }
+
+  // Turn [HH:MM:SS] into timestamp pills that seek the embedded player
+  function linkifyTimestamps(html) {
+    if (!videoUrl) return html;
+    return html.replace(/\[(\d{2}):(\d{2}):(\d{2})\]/g, (_, h, m, s) => {
+      const secs = parseInt(h) * 3600 + parseInt(m) * 60 + parseInt(s);
+      const style = `color:#3b82f6;text-decoration:none;font-size:0.82em;
+        padding:1px 6px;background:#eff6ff;border-radius:4px;
+        border:1px solid #bfdbfe;white-space:nowrap;cursor:pointer;`;
+      if (bvid) {
+        return `<a onclick="seekTo(${secs})" style="${style}" title="在播放器中跳到此处">[${h}:${m}:${s}]</a>`;
+      }
+      // Fallback for non-BV URLs (short links etc.) — open in new tab
+      const base = videoUrl.split('?')[0];
+      if (!/^https?:\/\//i.test(base)) return `[${h}:${m}:${s}]`;
+      return `<a href="${base}?t=${secs}" target="_blank" rel="noopener" style="${style}" title="在B站中打开">[${h}:${m}:${s}]</a>`;
+    });
+  }
+
+  // ── Summarize (SSE streaming) ─────────────────────────────────────────────
+
+  async function handleSummarize() {
+    if (handleSummarize._running) return;
+    handleSummarize._running = true;
+    const url = document.getElementById('url-input').value.trim();
+    if (!url) { showError('请输入 B站视频链接'); handleSummarize._running = false; return; }
+
+    hideError();
+    setStatus('连接中...');
+    setSummarizeLoading(true);
+    videoUrl = url;
+
+    // Hide previous results
+    document.getElementById('content-row').style.display = 'none';
+    document.getElementById('player-section').style.display = 'none';
+    document.getElementById('chat-section').style.display = 'none';
+    document.getElementById('transcript-panel').style.display = 'none';
+    document.getElementById('summary-content').innerHTML = '';
+    document.getElementById('bili-player').src = '';
+    document.getElementById('transcript-btn').textContent = '📄 查看原文';
+    document.getElementById('messages-area').innerHTML = '';
+    sessionId = null;
+    bvid = null;
+    platform = null;
+    ytVideoId = null;
+    streamingSummary = '';
+    transcriptLoaded = false;
+
+    // Init player immediately — no need to wait for done
+    initPlayer(url);
+
+    try {
+      const res = await fetch('/api/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+
+      if (!res.ok || !res.body) {
+        const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+        throw new Error(err.detail || `请求失败 (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buf += decoder.decode(value, { stream: true });
+
+        // SSE events are separated by \n\n
+        const parts = buf.split('\n\n');
+        buf = parts.pop();               // last element may be incomplete
+
+        for (const part of parts) {
+          const line = part.trim();
+          if (!line.startsWith('data: ')) continue;
+          let data;
+          try { data = JSON.parse(line.slice(6)); } catch { continue; }
+
+          if (data.step) {
+            setStatus(data.step);
+          } else if (data.token) {
+            // Show content-row on first token
+            if (document.getElementById('content-row').style.display !== 'flex') {
+              document.getElementById('title-text').textContent = '生成中…';
+              document.getElementById('content-row').style.display = 'flex';
+              document.getElementById('content-row').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            streamingSummary += data.token;
+            document.getElementById('summary-content').innerHTML = renderMd(streamingSummary);
+          } else if (data.error) {
+            showError(data.error);
+            setStatus('');
+            setSummarizeLoading(false);
+            return;
+          } else if (data.done) {
+            sessionId = data.session_id;
+            document.getElementById('title-text').textContent = data.title;
+            // Final render with timestamp links
+            document.getElementById('summary-content').innerHTML = linkifyTimestamps(renderMd(data.summary));
+
+            // Show "open notes" button with video context
+            const notesBtn = document.getElementById('notes-btn');
+            const currentUrl = document.getElementById('url-input').value.trim();
+            const notesUrl = '/notes?videoUrl=' + encodeURIComponent(currentUrl) + '&title=' + encodeURIComponent(data.title || '');
+            notesBtn.href = notesUrl;
+            notesBtn.style.display = 'inline-block';
+
+
+            setTimeout(() => {
+              document.getElementById('chat-section').style.display = 'block';
+              addBubble('assistant', renderMd('你好！我已经读完这个视频了 😊\n\n有什么问题都可以问我，比如：\n- 视频主要讲了什么？\n- 有哪些具体操作步骤？\n- 给我看看原始文稿'));
+              document.getElementById('chat-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 400);
+
+            setStatus('');
+            setSummarizeLoading(false);
+            return;
+          }
+        }
+      }
+    } catch (err) {
+      showError(err.message);
+      setStatus('');
+    } finally {
+      setSummarizeLoading(false);
+      handleSummarize._running = false;
+    }
+  }
+
+  // ── Chat ─────────────────────────────────────────────────────────────────
+
+  async function handleChat() {
+    const input = document.getElementById('chat-input');
+    const message = input.value.trim();
+    if (!message || !sessionId) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    hideError();
+
+    // Show user bubble
+    addBubble('user', renderMd(message));
+    addThinking();
+    setSendLoading(true);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, message }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.detail || `请求失败 (${res.status})`);
+      }
+
+      removeThinking();
+      addBubble('assistant', renderMd(data.response));
+    } catch (err) {
+      removeThinking();
+      addBubble('assistant', `<span style="color:#dc2626">❌ ${err.message}</span>`);
+    } finally {
+      setSendLoading(false);
+      input.focus();
+    }
+  }
+
+  // ── Raw transcript viewer ────────────────────────────────────────────────
+
+  let transcriptLoaded = false;
+
+  async function toggleTranscript() {
+    if (!sessionId) return;
+    const panel = document.getElementById('transcript-panel');
+    const btn = document.getElementById('transcript-btn');
+    const isVisible = panel.style.display === 'block';
+
+    if (isVisible) {
+      panel.style.display = 'none';
+      btn.textContent = '📄 查看原文';
+      return;
+    }
+
+    if (!transcriptLoaded) {
+      panel.textContent = '加载中...';
+      panel.style.display = 'block';
+      try {
+        const res = await fetch(`/api/transcript/${sessionId}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail);
+        const raw = data.transcript || '（无文字稿）';
+        const escaped = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        panel.innerHTML = linkifyTimestamps(escaped);
+        transcriptLoaded = true;
+      } catch (e) {
+        panel.textContent = '加载失败：' + e.message;
+      }
+    } else {
+      panel.style.display = 'block';
+    }
+    btn.textContent = '📄 收起原文';
+  }
+
+  // ── URL input helpers ─────────────────────────────────────────────────────
+
+  function updateClearBtn() {
+    const val = document.getElementById('url-input').value;
+    document.getElementById('clear-btn').style.display = val ? 'block' : 'none';
+  }
+
+  function clearUrl() {
+    document.getElementById('url-input').value = '';
+    document.getElementById('clear-btn').style.display = 'none';
+    document.getElementById('url-input').focus();
+  }
+
+  async function pasteUrl() {
+    try {
+      const text = await navigator.clipboard.readText();
+      const input = document.getElementById('url-input');
+      input.value = text.trim();
+      updateClearBtn();
+      input.focus();
+    } catch {
+      // Clipboard API blocked (non-HTTPS or permission denied) — focus input instead
+      document.getElementById('url-input').focus();
+      document.execCommand('paste');
+      updateClearBtn();
+    }
+  }
+
+  // ── Reset ─────────────────────────────────────────────────────────────────
+
+  function resetAll() {
+    sessionId = null;
+    videoUrl = null;
+    bvid = null;
+    platform = null;
+    ytVideoId = null;
+    streamingSummary = '';
+    document.getElementById('bili-player').src = '';
+    document.getElementById('summary-content').innerHTML = '';
+    document.getElementById('content-row').style.display = 'none';
+    document.getElementById('player-section').style.display = 'none';
+    document.getElementById('url-input').value = '';
+    updateClearBtn();
+    document.getElementById('summary-section').style.display = 'none';
+    document.getElementById('chat-section').style.display = 'none';
+    document.getElementById('messages-area').innerHTML = '';
+    document.getElementById('summary-content').innerHTML = '';
+    document.getElementById('title-text').textContent = '';
+    document.getElementById('notes-btn').style.display = 'none';
+    hideError();
+    setStatus('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('url-input').focus();
+  }
+
+  // ── Keyboard shortcuts ────────────────────────────────────────────────────
+
+  document.getElementById('url-input').addEventListener('input', updateClearBtn);
+
+  document.getElementById('url-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); handleSummarize(); }
+  });
+
+  document.getElementById('chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChat(); }
+  });
+
+  // Auto-resize textarea
+  document.getElementById('chat-input').addEventListener('input', function () {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  });
+</script>
+
+</body>
+</html>

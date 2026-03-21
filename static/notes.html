@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiliSpeed – 笔记</title>
+
+  <!-- Quill.js -->
+  <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sidebar-w: 260px;
+      --header-h: 52px;
+      --player-large: 46%;
+      --player-small: 26%;
+      --player-audio: 140px; /* height of collapsed audio-only bar */
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --border: #e0e0e0;
+      --accent: #2563eb;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    header a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    header a:hover { color: var(--accent); }
+    header .sep { color: var(--border); }
+    #note-title-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text);
+      min-width: 0;
+    }
+    #note-title-input::placeholder { color: var(--muted); }
+    #save-status {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #f0f0f0; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger { border-color: #dc2626; color: #dc2626; }
+    .btn-danger:hover { background: #fef2f2; }
+
+    /* ── Layout ── */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.2s;
+      overflow: hidden;
+    }
+    #sidebar.collapsed { width: 0; }
+    .sidebar-header {
+      padding: 12px 14px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sidebar-header button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 2px 4px;
+      color: var(--accent);
+    }
+    #notes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .note-item {
+      padding: 10px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      border: 1px solid transparent;
+      transition: background 0.12s;
+    }
+    .note-item:hover { background: #f5f5f5; }
+    .note-item.active { background: #eff6ff; border-color: #bfdbfe; }
+    .note-item-title {
+      font-size: 0.85rem;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .note-item-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .note-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 24px 8px;
+    }
+
+    /* ── Main panel ── */
+    #main-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* ── Player area ── */
+    #player-area {
+      background: #000;
+      flex-shrink: 0;
+      position: relative;
+      transition: height 0.25s ease;
+    }
+    #player-area.size-large  { height: calc(var(--player-large) * 1vw * 0.5625); min-height: 280px; max-height: 55vh; }
+    #player-area.size-small  { height: calc(var(--player-small) * 1vw * 0.5625); min-height: 160px; max-height: 30vh; }
+    #player-area.size-audio  { height: var(--player-audio); background: #111; }
+    #player-area.size-none   { height: 0; }
+
+    #player-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    /* Audio-only: iframe off-screen so audio keeps playing */
+    #player-area.size-audio #player-iframe {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+    }
+
+    /* Audio-only bar UI */
+    #audio-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 12px;
+      color: #ccc;
+      font-size: 0.88rem;
+    }
+    #player-area.size-audio #audio-bar { display: flex; }
+
+    /* Player controls overlay */
+    #player-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+    #player-area.size-audio #player-controls {
+      position: static;
+      /* audio bar handles itself */
+    }
+    .size-btn {
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .size-btn:hover { background: rgba(0,0,0,0.8); }
+    .size-btn.active { background: var(--accent); border-color: var(--accent); }
+    #player-area.size-audio .size-btn {
+      background: rgba(255,255,255,0.12);
+    }
+    #player-area.size-audio .size-btn.active {
+      background: var(--accent);
+    }
+
+    /* No video placeholder */
+    #no-video-msg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+      color: #888;
+      font-size: 0.88rem;
+    }
+    #no-video-msg.hidden { display: none; }
+
+    /* ── Editor area ── */
+    #editor-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    /* Quill toolbar + editor */
+    #editor-area .ql-toolbar {
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #editor-area .ql-container {
+      flex: 1;
+      overflow-y: auto;
+      border: none;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+    #editor-area .ql-editor {
+      padding: 20px 28px;
+      min-height: 100%;
+    }
+    #editor-area .ql-editor p { margin-bottom: 0.5em; }
+
+    /* Sidebar toggle button (when collapsed) */
+    #sidebar-toggle {
+      position: fixed;
+      bottom: 20px;
+      left: 14px;
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive: hide sidebar auto on small screens */
+    @media (max-width: 700px) {
+      #sidebar { width: 0; }
+      #player-area.size-large { max-height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <a href="/">← 首页</a>
+  <span class="sep">|</span>
+  <input id="note-title-input" type="text" placeholder="笔记标题…" maxlength="120" />
+  <span id="save-status"></span>
+  <button class="btn" id="new-note-btn" title="新建笔记">＋ 新建</button>
+  <button class="btn btn-danger" id="delete-note-btn" title="删除当前笔记" style="display:none">删除</button>
+  <button class="btn btn-primary" id="save-btn">保存</button>
+</header>
+
+<div class="workspace">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <span>我的笔记</span>
+      <button id="close-sidebar-btn" title="收起">‹</button>
+    </div>
+    <div id="notes-list"></div>
+  </aside>
+
+  <!-- Main panel: player + editor -->
+  <div id="main-panel">
+
+    <!-- Player -->
+    <div id="player-area" class="size-large">
+      <div id="no-video-msg">
+        <span>🎬</span>
+        <span>粘贴视频链接或从首页打开笔记</span>
+      </div>
+      <iframe id="player-iframe" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      <!-- audio-only bar -->
+      <div id="audio-bar">
+        <span>🎧</span>
+        <span id="audio-bar-title">仅音频模式 — 视频继续播放</span>
+      </div>
+      <!-- size controls -->
+      <div id="player-controls">
+        <button class="size-btn active" data-size="large" title="大播放器">大</button>
+        <button class="size-btn" data-size="small" title="小播放器">小</button>
+        <button class="size-btn" data-size="audio" title="仅音频">🎧</button>
+        <button class="size-btn" data-size="none" title="隐藏">✕</button>
+      </div>
+    </div>
+
+    <!-- Quill editor -->
+    <div id="editor-area">
+      <div id="quill-editor"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Sidebar toggle (shown when sidebar is collapsed) -->
+<button id="sidebar-toggle" style="display:none">☰ 笔记列表</button>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Storage helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'biliSpeed_notes';
+
+function loadAllNotes() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveAllNotes(notes) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+
+function noteById(id) {
+  return loadAllNotes().find(n => n.id === id) || null;
+}
+
+function upsertNote(note) {
+  const notes = loadAllNotes();
+  const idx = notes.findIndex(n => n.id === note.id);
+  if (idx >= 0) notes[idx] = note;
+  else notes.unshift(note);
+  saveAllNotes(notes);
+}
+
+function deleteNote(id) {
+  const notes = loadAllNotes().filter(n => n.id !== id);
+  saveAllNotes(notes);
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────────────────────────
+
+let currentNote = null;   // { id, title, videoUrl, videoTitle, content, createdAt, updatedAt }
+let quill = null;
+let autoSaveTimer = null;
+let isDirty = false;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Quill init
+// ─────────────────────────────────────────────────────────────────────────────
+
+function initQuill() {
+  quill = new Quill('#quill-editor', {
+    theme: 'snow',
+    placeholder: '开始记录你的笔记…',
+    modules: {
+      toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ color: [] }, { background: [] }],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        ['blockquote', 'code-block'],
+        ['link'],
+        ['clean'],
+      ],
+    },
+  });
+
+  quill.on('text-change', () => {
+    markDirty();
+    scheduleAutoSave();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dirty / save status
+// ─────────────────────────────────────────────────────────────────────────────
+
+function markDirty() {
+  isDirty = true;
+  document.getElementById('save-status').textContent = '未保存';
+}
+
+function markClean() {
+  isDirty = false;
+  document.getElementById('save-status').textContent = '已保存';
+  setTimeout(() => {
+    if (!isDirty) document.getElementById('save-status').textContent = '';
+  }, 2000);
+}
+
+function scheduleAutoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveCurrentNote, 2000);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Note CRUD
+// ─────────────────────────────────────────────────────────────────────────────
+
+function createBlankNote(videoUrl = '', videoTitle = '') {
+  return {
+    id: genId(),
+    title: '',
+    videoUrl,
+    videoTitle,
+    content: null,   // Quill Delta JSON
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+function loadNote(note) {
+  currentNote = note;
+  document.getElementById('note-title-input').value = note.title || '';
+  if (note.content) {
+    quill.setContents(note.content, 'silent');
+  } else {
+    quill.setContents([], 'silent');
+  }
+  isDirty = false;
+  document.getElementById('save-status').textContent = '';
+  document.getElementById('delete-note-btn').style.display = noteById(note.id) ? 'inline-block' : 'none';
+  renderNotesList();
+  if (note.videoUrl) {
+    initPlayer(note.videoUrl);
+  } else {
+    clearPlayer();
+  }
+}
+
+function saveCurrentNote() {
+  if (!currentNote) return;
+  currentNote.title = document.getElementById('note-title-input').value.trim() || '无标题笔记';
+  currentNote.content = quill.getContents();
+  currentNote.updatedAt = Date.now();
+  upsertNote(currentNote);
+  markClean();
+  renderNotesList();
+  document.getElementById('delete-note-btn').style.display = 'inline-block';
+}
+
+function handleNewNote() {
+  if (isDirty) saveCurrentNote();
+  const params = new URLSearchParams(window.location.search);
+  const note = createBlankNote(
+    params.get('videoUrl') || '',
+    params.get('title') || ''
+  );
+  loadNote(note);
+  quill.focus();
+}
+
+function handleDeleteNote() {
+  if (!currentNote) return;
+  if (!confirm(`删除笔记「${currentNote.title || '无标题'}」？此操作不可撤销。`)) return;
+  deleteNote(currentNote.id);
+  const notes = loadAllNotes();
+  if (notes.length > 0) {
+    loadNote(notes[0]);
+  } else {
+    handleNewNote();
+  }
+  showToast('笔记已删除');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sidebar
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderNotesList() {
+  const container = document.getElementById('notes-list');
+  const notes = loadAllNotes();
+  if (notes.length === 0) {
+    container.innerHTML = '<div class="note-empty">还没有笔记<br>点击「+ 新建」开始记录</div>';
+    return;
+  }
+  container.innerHTML = notes.map(n => {
+    const isActive = currentNote && n.id === currentNote.id;
+    const date = new Date(n.updatedAt).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<div class="note-item${isActive ? ' active' : ''}" data-id="${n.id}">
+      <div class="note-item-title">${escHtml(n.title || '无标题笔记')}</div>
+      <div class="note-item-meta">${date}${n.videoTitle ? ' · ' + escHtml(n.videoTitle.slice(0, 18)) : ''}</div>
+    </div>`;
+  }).join('');
+
+  container.querySelectorAll('.note-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      if (currentNote && id === currentNote.id) return;
+      if (isDirty) saveCurrentNote();
+      const note = noteById(id);
+      if (note) loadNote(note);
+    });
+  });
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('sidebar-toggle');
+  const collapsed = sidebar.classList.toggle('collapsed');
+  toggle.style.display = collapsed ? 'block' : 'none';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Player
+// ─────────────────────────────────────────────────────────────────────────────
+
+let currentPlayerSize = 'large';
+let currentVideoUrl = '';
+
+function detectPlatform(url) {
+  if (!url) return null;
+  if (/bilibili\.com|b23\.tv/i.test(url)) return 'bilibili';
+  if (/youtube\.com|youtu\.be/i.test(url)) return 'youtube';
+  return null;
+}
+
+function extractYoutubeId(url) {
+  const patterns = [
+    /[?&]v=([^&#]+)/,
+    /youtu\.be\/([^?&#]+)/,
+    /\/shorts\/([^?&#]+)/,
+    /\/embed\/([^?&#]+)/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function extractBvid(url) {
+  const m = url.match(/\/(BV[A-Za-z0-9]+)/);
+  return m ? m[1] : null;
+}
+
+function initPlayer(url) {
+  if (!url) { clearPlayer(); return; }
+  const platform = detectPlatform(url);
+  const iframe = document.getElementById('player-iframe');
+  const noVideo = document.getElementById('no-video-msg');
+
+  currentVideoUrl = url;
+  noVideo.classList.add('hidden');
+
+  if (platform === 'bilibili') {
+    const bvid = extractBvid(url);
+    if (bvid) {
+      iframe.src = `https://player.bilibili.com/player.html?bvid=${bvid}&autoplay=0`;
+    }
+  } else if (platform === 'youtube') {
+    const vid = extractYoutubeId(url);
+    if (vid) {
+      iframe.src = `https://www.youtube.com/embed/${vid}?enablejsapi=1`;
+    }
+  }
+
+  setPlayerSize(currentPlayerSize === 'none' ? 'large' : currentPlayerSize);
+}
+
+function clearPlayer() {
+  const iframe = document.getElementById('player-iframe');
+  iframe.src = '';
+  currentVideoUrl = '';
+  document.getElementById('no-video-msg').classList.remove('hidden');
+}
+
+function setPlayerSize(size) {
+  const area = document.getElementById('player-area');
+  const noVideo = document.getElementById('no-video-msg');
+  ['size-large','size-small','size-audio','size-none'].forEach(c => area.classList.remove(c));
+  area.classList.add('size-' + size);
+  currentPlayerSize = size;
+
+  // Update active button
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.size === size);
+  });
+
+  if (!currentVideoUrl) {
+    noVideo.classList.remove('hidden');
+  } else {
+    noVideo.classList.add('hidden');
+  }
+
+  // Audio bar title
+  if (size === 'audio' && currentNote && currentNote.videoTitle) {
+    document.getElementById('audio-bar-title').textContent =
+      '🎧 ' + currentNote.videoTitle.slice(0, 40) + ' — 仅音频模式';
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Toast
+// ─────────────────────────────────────────────────────────────────────────────
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────────────────────────────────────
+
+function init() {
+  initQuill();
+  renderNotesList();
+
+  // Parse URL params
+  const params = new URLSearchParams(window.location.search);
+  const videoUrl   = params.get('videoUrl')  || '';
+  const videoTitle = params.get('title')     || '';
+  const noteId     = params.get('noteId')    || '';
+
+  if (noteId) {
+    // Open existing note
+    const note = noteById(noteId);
+    if (note) {
+      loadNote(note);
+      return;
+    }
+  }
+
+  if (videoUrl) {
+    // Create new note for this video (or find existing one with same videoUrl)
+    const existing = loadAllNotes().find(n => n.videoUrl === videoUrl);
+    if (existing) {
+      const choice = confirm(`已有该视频的笔记「${existing.title || '无标题'}」，要继续编辑吗？\n（取消则新建）`);
+      if (choice) { loadNote(existing); return; }
+    }
+    const note = createBlankNote(videoUrl, videoTitle);
+    note.title = videoTitle ? videoTitle.slice(0, 60) : '';
+    loadNote(note);
+    return;
+  }
+
+  // No params: open most recent note or blank
+  const notes = loadAllNotes();
+  if (notes.length > 0) {
+    loadNote(notes[0]);
+  } else {
+    loadNote(createBlankNote());
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Event listeners
+// ─────────────────────────────────────────────────────────────────────────────
+
+document.getElementById('save-btn').addEventListener('click', () => {
+  saveCurrentNote();
+  showToast('已保存');
+});
+
+document.getElementById('new-note-btn').addEventListener('click', handleNewNote);
+document.getElementById('delete-note-btn').addEventListener('click', handleDeleteNote);
+
+document.getElementById('note-title-input').addEventListener('input', () => {
+  markDirty();
+  scheduleAutoSave();
+});
+
+document.getElementById('close-sidebar-btn').addEventListener('click', toggleSidebar);
+document.getElementById('sidebar-toggle').addEventListener('click', toggleSidebar);
+
+// Player size buttons
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => setPlayerSize(btn.dataset.size));
+});
+
+// Ctrl+S / Cmd+S to save
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveCurrentNote();
+    showToast('已保存 (Ctrl+S)');
+  }
+});
+
+// Warn before unload if dirty
+window.addEventListener('beforeunload', e => {
+  if (isDirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
