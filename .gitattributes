@@ -1,0 +1,2 @@
+*.sh text eol=lf
+asr_server/*.py text eol=lf

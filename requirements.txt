@@ -3,3 +3,4 @@ uvicorn[standard]
 yt-dlp
 openai
 python-multipart
+python-dotenv

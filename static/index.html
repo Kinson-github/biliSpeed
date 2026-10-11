@@ -2,451 +2,754 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiliSpeed – B站视频总结助手</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BiliSpeed – 视频总结助手</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)" />
+  <script>
+    try { const t = localStorage.getItem('bilispeed-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="icon" href="/static/icons/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BiliSpeed" />
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
   <style>
+    /* ── Design tokens ───────────────────────────────────────────────────── */
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface-2: #f2f4f8;
+      --surface-3: #e9edf4;
+      --border: #e4e7ee;
+      --border-strong: #d3d8e2;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --accent-soft: #eef3ff;
+      --accent-border: #c9d8fd;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --mark: #fde68a;
+      --header-bg: rgba(255, 255, 255, 0.78);
+      --overlay: rgba(15, 23, 42, 0.28);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 30px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 60px rgba(15, 23, 42, 0.18);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+              "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b0e14; --surface: #12161f; --surface-2: #181d28; --surface-3: #222938;
+        --border: #232a37; --border-strong: #303949;
+        --text: #e6e9ef; --text-2: #a7b0c0; --text-3: #6c7689;
+        --accent: #4f8bff; --accent-hover: #6e9fff; --accent-text: #ffffff;
+        --accent-soft: rgba(79, 139, 255, 0.14); --accent-border: rgba(79, 139, 255, 0.35);
+        --success: #34d399; --success-soft: rgba(52, 211, 153, 0.12);
+        --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.12);
+        --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.12);
+        --mark: rgba(250, 204, 21, 0.38);
+        --header-bg: rgba(18, 22, 31, 0.78);
+        --overlay: rgba(0, 0, 0, 0.5);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b0e14; --surface: #12161f; --surface-2: #181d28; --surface-3: #222938;
+      --border: #232a37; --border-strong: #303949;
+      --text: #e6e9ef; --text-2: #a7b0c0; --text-3: #6c7689;
+      --accent: #4f8bff; --accent-hover: #6e9fff; --accent-text: #ffffff;
+      --accent-soft: rgba(79, 139, 255, 0.14); --accent-border: rgba(79, 139, 255, 0.35);
+      --success: #34d399; --success-soft: rgba(52, 211, 153, 0.12);
+      --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.12);
+      --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.12);
+      --mark: rgba(250, 204, 21, 0.38);
+      --header-bg: rgba(18, 22, 31, 0.78);
+      --overlay: rgba(0, 0, 0, 0.5);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
+      color-scheme: dark;
+    }
+
+    /* ── Base ────────────────────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f5f5f5;
-      color: #1a1a1a;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
+    a { color: var(--accent); }
+    ::selection { background: var(--accent-soft); }
+    .ic { flex-shrink: 0; display: block; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    /* ── Header ── */
+    /* ── Header ──────────────────────────────────────────────────────────── */
     header {
-      background: #ffffff;
-      border-bottom: 1px solid #e0e0e0;
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 10;
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left));
+      background: var(--header-bg);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid var(--border);
     }
-    header h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #1a1a1a;
-    }
-    header span.subtitle {
-      font-size: 0.85rem;
-      color: #888;
-    }
+    header .logo { width: 30px; height: 30px; border-radius: 8px; display: block; box-shadow: var(--shadow-sm); }
+    header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    header .subtitle { font-size: 0.82rem; color: var(--text-3); margin-left: 2px; }
+    header .spacer { flex: 1; }
+    @media (display-mode: standalone) { header { user-select: none; } }
 
-    /* ── Main container ── */
+    /* ── Buttons ─────────────────────────────────────────────────────────── */
+    button, .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 16px;
+      border: 1px solid transparent; border-radius: 10px;
+      font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1;
+      cursor: pointer; white-space: nowrap; text-decoration: none;
+      transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .05s;
+    }
+    button:active:not(:disabled), .btn:active { transform: translateY(1px); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--accent-text); box-shadow: 0 1px 2px rgba(37, 99, 235, .25); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-2); }
+    .btn-ghost { background: transparent; color: var(--text-2); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+    .btn-sm { height: 32px; padding: 0 11px; font-size: 0.8rem; font-weight: 500; border-radius: 8px; gap: 5px; }
+    .btn-icon { width: 36px; padding: 0; }
+    .btn-sm.btn-icon { width: 32px; }
+
+    /* ── Layout ──────────────────────────────────────────────────────────── */
     main {
-      max-width: 1200px;
-      margin: 32px auto;
-      padding: 0 16px 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 28px max(20px, env(safe-area-inset-right)) 72px max(20px, env(safe-area-inset-left));
+      display: flex; flex-direction: column; gap: 20px;
     }
-
-    /* ── Side-by-side content row ── */
-    #content-row {
-      display: none;
-      flex-direction: row;
-      gap: 20px;
-      align-items: flex-start;
-    }
-    #player-section {
-      display: none;
-      flex: 0 0 58%;
-      position: sticky;
-      top: 72px; /* clears the sticky header */
-    }
-    #summary-section {
-      flex: 1 1 0;
-      min-width: 280px;
-    }
-    @media (max-width: 960px) {
-      #content-row { flex-direction: column; }
-      #player-section { position: static; flex: none; width: 100%; }
-    }
-
-    /* ── Cards ── */
     .card {
-      background: #ffffff;
-      border: 1px solid #e0e0e0;
-      border-radius: 12px;
-      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .section-title {
+      font-size: 0.72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--text-3); margin-bottom: 10px;
     }
 
-    /* ── Input section ── */
-    .input-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    /* Wrapper so we can absolutely-position the clear button inside the input */
+    /* ── Hero / input ────────────────────────────────────────────────────── */
+    #hero { padding: 18px 0 2px; text-align: center; }
+    #hero h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 750; letter-spacing: -0.02em; line-height: 1.25; }
+    #hero p { margin-top: 8px; color: var(--text-2); font-size: 0.95rem; }
+    .input-card { padding: 14px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
     .url-wrap {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
+      flex: 1; min-width: 0; position: relative; display: flex; align-items: center;
+      height: 48px; padding: 0 6px 0 14px; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      transition: border-color .15s, box-shadow .15s, background-color .15s;
     }
-    input[type="text"] {
-      width: 100%;
-      padding: 10px 36px 10px 14px; /* right padding for × button */
-      border: 1px solid #d0d0d0;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color 0.2s;
-      background: #fafafa;
+    .url-wrap:focus-within { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .url-wrap > .ic { color: var(--text-3); }
+    #url-input {
+      flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent;
+      font: inherit; font-size: 0.95rem; color: var(--text);
     }
-    input[type="text"]:focus { border-color: #3b82f6; background: #fff; }
+    #url-input::placeholder { color: var(--text-3); }
+    #clear-btn { display: none; height: 30px; width: 30px; padding: 0; color: var(--text-3); background: transparent; border-radius: 8px; }
+    #clear-btn:hover { background: var(--surface-3); color: var(--text); }
+    #paste-btn { height: 34px; font-weight: 500; font-size: 0.82rem; }
+    #summarize-btn, #queue-btn, #cancel-btn { height: 48px; border-radius: 12px; padding: 0 18px; }
+    .input-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-top: 10px; padding: 0 4px;
+    }
+    .hint { font-size: 0.78rem; color: var(--text-3); }
+    .link-btn {
+      height: auto; padding: 0; background: none; border: 0; color: var(--accent);
+      font-size: 0.8rem; font-weight: 500; gap: 4px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+    #status-msg { font-size: 0.85rem; color: var(--text-2); padding: 0 4px; }
+    #status-msg:not(:empty) { margin-top: 10px; }
 
-    /* × clear button inside the input */
-    #clear-btn {
-      position: absolute;
-      right: 8px;
-      background: none;
-      border: none;
-      padding: 4px 5px;
-      font-size: 1rem;
-      line-height: 1;
-      color: #9ca3af;
-      cursor: pointer;
-      border-radius: 4px;
-      display: none;         /* shown only when input has text */
-      font-weight: 400;
-    }
-    #clear-btn:hover { color: #374151; background: #f3f4f6; }
-
-    button {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, opacity 0.2s;
-    }
-    .btn-primary { background: #3b82f6; color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: #2563eb; }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-secondary { background: #e5e7eb; color: #374151; }
-    .btn-secondary:hover { background: #d1d5db; }
-
-    /* Paste button */
-    #paste-btn {
-      padding: 10px 14px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* ── Error banner ── */
     #error-banner {
-      display: none;
-      background: #fee2e2;
-      border: 1px solid #fca5a5;
-      color: #991b1b;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      margin-top: 10px;
-      position: relative;
+      display: none; position: relative;
+      margin-top: 10px; padding: 10px 40px 10px 14px;
+      background: var(--danger-soft); color: var(--danger);
+      border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+      border-radius: 10px; font-size: 0.88rem;
     }
     #error-banner .close-btn {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      font-size: 1.1rem;
-      cursor: pointer;
-      color: #991b1b;
-      padding: 0;
-      font-weight: 400;
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      height: 28px; width: 28px; padding: 0; background: none; color: inherit; font-weight: 400;
     }
 
-    /* ── Status ── */
-    #status-msg {
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: #6b7280;
-      min-height: 18px;
+    /* ── Recent (empty state) ────────────────────────────────────────────── */
+    #recent { display: none; }
+    #recent .recent-grid {
+      display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     }
+    .recent-item {
+      display: flex; flex-direction: column; gap: 6px; text-align: left;
+      height: auto; padding: 14px 16px; white-space: normal; line-height: 1.45;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); font-weight: 600; font-size: 0.9rem; box-shadow: var(--shadow-sm);
+      align-items: stretch;
+    }
+    .recent-item:hover { border-color: var(--accent-border); box-shadow: var(--shadow-md); }
+    .recent-item .r-title {
+      overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .recent-item .r-meta { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 400; color: var(--text-3); }
+    .features { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 18px; }
+    .features span { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-2); }
+    .features .ic { color: var(--accent); }
 
-    /* ── Summary section ── */
-    #summary-section .section-title {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #6b7280;
-      margin-bottom: 8px;
+    /* ── Content row ─────────────────────────────────────────────────────── */
+    #content-row { display: none; flex-direction: row; gap: 20px; align-items: flex-start; }
+    #player-section {
+      display: none; flex: 0 0 40%; max-width: 620px;
+      position: sticky; top: 76px; padding: 14px;
     }
-    #video-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #1a1a1a;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    #summary-section { flex: 1 1 0; min-width: 280px; }
+    @media (max-width: 960px) {
+      #content-row { flex-direction: column; }
+      #player-section { position: static; flex: none; width: 100%; max-width: none; }
     }
-
-    /* ── Embedded player ── */
-    #player-section { display: none; }
     .player-wrap {
-      position: relative;
-      padding-bottom: 56.25%; /* 16:9 */
-      height: 0;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #000;
+      position: relative; padding-bottom: 56.25%; height: 0;
+      border-radius: 10px; overflow: hidden; background: #000;
     }
-    .player-wrap iframe {
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      border: 0;
+    .player-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    /* Match the (light) blank document's scheme so dark mode doesn't paint a white backdrop */
+    .player-wrap iframe { color-scheme: light; }
+
+    #video-title {
+      display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+      font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.4;
+      margin-bottom: 14px;
+    }
+    #title-text { flex: 1; min-width: 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-top: 4px;
+      font-size: 0.72rem; font-weight: 600; color: var(--success);
+      background: var(--success-soft); padding: 2px 9px; border-radius: 999px;
+    }
+    .badge-offline {
+      font-size: 0.75rem; font-weight: 600; color: var(--warn);
+      background: var(--warn-soft); padding: 3px 10px; border-radius: 999px;
+    }
+    #summary-actions {
+      display: none; gap: 6px; flex-wrap: wrap; align-items: center;
+      padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    #notes-btn { display: none; }
+
+    /* Markdown */
+    #summary-content { color: var(--text); line-height: 1.85; font-size: 0.97rem; }
+    #summary-content > *:first-child { margin-top: 0; }
+    #summary-content h1, #summary-content h2 {
+      font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.5;
+      margin: 26px 0 8px; padding-left: 12px; border-left: 3px solid var(--accent);
+    }
+    #summary-content h3 { font-size: 1rem; margin: 18px 0 6px; }
+    #summary-content p { margin-bottom: 12px; color: var(--text); }
+    #summary-content ul, #summary-content ol { padding-left: 22px; margin: 4px 0 14px; }
+    #summary-content li { margin-bottom: 6px; }
+    #summary-content strong { font-weight: 650; }
+    #summary-content blockquote {
+      margin: 12px 0; padding: 8px 14px; color: var(--text-2);
+      background: var(--surface-2); border-left: 3px solid var(--border-strong); border-radius: 0 8px 8px 0;
+    }
+    #summary-content code, .bubble code {
+      font-family: var(--mono); font-size: 0.85em;
+      background: var(--surface-2); padding: 1px 5px; border-radius: 5px;
     }
 
-    /* ── Raw transcript panel ── */
+    a.ts, span.ts {
+      display: inline-flex; align-items: center;
+      padding: 0 7px; margin: 0 1px; vertical-align: 1px;
+      font-family: var(--mono); font-size: 0.75em; font-weight: 500; line-height: 1.7;
+      color: var(--accent); background: var(--accent-soft); border-radius: 6px;
+      text-decoration: none; white-space: nowrap; cursor: pointer;
+      transition: background-color .15s, color .15s;
+    }
+    a.ts:hover { background: var(--accent); color: var(--accent-text); }
+    span.ts { cursor: default; }
+
+    /* ── Transcript ──────────────────────────────────────────────────────── */
     #transcript-panel {
-      display: none;
-      margin-top: 16px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 14px 16px;
-      max-height: 320px;
-      overflow-y: auto;
-      font-size: 0.85rem;
-      line-height: 1.7;
-      color: #374151;
-      white-space: pre-wrap;
-      word-break: break-all;
+      display: none; margin: 0 0 20px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      max-height: 62vh; overflow-y: auto; font-size: 0.92rem; line-height: 1.85; color: var(--text);
     }
-    #transcript-panel::-webkit-scrollbar { width: 4px; }
-    #transcript-panel::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-    #summary-content {
-      line-height: 1.7;
-      color: #374151;
+    #transcript-panel .tr-bar {
+      position: sticky; top: 0; z-index: 1;
+      display: flex; gap: 8px; align-items: center; padding: 10px 12px;
+      background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
-    /* Markdown content styling */
-    #summary-content h2 {
-      font-size: 1rem;
-      font-weight: 700;
-      margin: 16px 0 6px;
-      color: #1a1a1a;
+    #transcript-panel .tr-search {
+      flex: 1; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text-3);
     }
-    #summary-content h2:first-child { margin-top: 0; }
-    #summary-content ul, #summary-content ol {
-      padding-left: 20px;
-      margin: 4px 0 12px;
+    #transcript-panel .tr-search:focus-within { border-color: var(--accent); }
+    #transcript-panel .tr-search input {
+      flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 0.82rem; color: var(--text);
     }
-    #summary-content li { margin-bottom: 4px; }
-    #summary-content p { margin-bottom: 10px; }
+    #transcript-panel .tr-meta { font-size: 0.75rem; color: var(--text-3); white-space: nowrap; }
+    #transcript-panel .tr-body { padding: 6px 18px 14px; }
+    #transcript-panel .tr-row {
+      display: grid; grid-template-columns: 74px 1fr; gap: 14px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    #transcript-panel .tr-row:last-child { border-bottom: none; }
+    #transcript-panel.no-ts .tr-row { grid-template-columns: 1fr; }
+    #transcript-panel.no-ts .tr-ts { display: none; }
+    #transcript-panel .tr-ts { padding-top: 3px; }
+    #transcript-panel .tr-text { margin: 0; word-break: break-word; }
+    #transcript-panel mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+    #transcript-panel .tr-row.hidden { display: none; }
 
-    /* ── Chat section ── */
+    /* ── Jobs ────────────────────────────────────────────────────────────── */
+    #jobs-section { display: none; padding: 16px 18px; }
+    .jobs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .jobs-head h2 { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 650; }
+    .jobs-head h2 .ic { color: var(--accent); }
+    #jobs-summary { font-size: 0.78rem; font-weight: 500; color: var(--text-3); }
+    #jobs-list { list-style: none; max-height: 340px; overflow-y: auto; }
+    #jobs-list li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--border); }
+    #jobs-list li:first-child { border-top: none; }
+    .j-icon {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      display: grid; place-items: center; background: var(--surface-2); color: var(--text-3);
+    }
+    .j-icon.running { background: var(--accent-soft); color: var(--accent); }
+    .j-icon.done { background: var(--success-soft); color: var(--success); }
+    .j-icon.error { background: var(--danger-soft); color: var(--danger); }
+    .j-main { flex: 1; min-width: 0; }
+    .j-title { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .j-step { font-size: 0.76rem; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .j-step.err {
+      color: var(--danger); white-space: normal; word-break: break-all;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .j-bar { height: 3px; margin-top: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+    .j-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s ease; }
+    .j-bar.indeterminate > span { width: 30% !important; animation: slide 1.2s ease-in-out infinite; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+    .j-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* ── Chat ────────────────────────────────────────────────────────────── */
     #chat-section { display: none; }
-    #chat-section .chat-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-    #chat-section .chat-header h2 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #1a1a1a;
-    }
-
+    .chat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .chat-header h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 650; }
+    .chat-header h2 .ic { color: var(--accent); }
     #messages-area {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 420px;
-      overflow-y: auto;
-      padding: 4px 0 12px;
-      scroll-behavior: smooth;
+      display: flex; flex-direction: column; gap: 12px;
+      max-height: 480px; overflow-y: auto; padding: 4px 2px 12px; scroll-behavior: smooth;
     }
-
-    /* Scrollbar */
-    #messages-area::-webkit-scrollbar { width: 4px; }
-    #messages-area::-webkit-scrollbar-track { background: transparent; }
-    #messages-area::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-
-    .bubble {
-      max-width: 85%;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      line-height: 1.6;
-    }
-    .bubble.assistant {
-      align-self: flex-start;
-      background: #f3f4f6;
-      border: 1px solid #e5e7eb;
-      color: #1a1a1a;
-      border-bottom-left-radius: 4px;
-    }
-    .bubble.user {
-      align-self: flex-end;
-      background: #3b82f6;
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-    /* Markdown in bubbles */
+    .bubble { max-width: min(85%, 760px); padding: 11px 15px; border-radius: 16px; font-size: 0.92rem; line-height: 1.7; }
+    .bubble.assistant { align-self: flex-start; background: var(--surface-2); color: var(--text); border-bottom-left-radius: 6px; }
+    .bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 6px; }
     .bubble h2, .bubble h3 { font-size: 0.95rem; margin: 10px 0 4px; }
     .bubble ul, .bubble ol { padding-left: 18px; margin: 4px 0 8px; }
     .bubble li { margin-bottom: 3px; }
     .bubble p { margin-bottom: 8px; }
     .bubble p:last-child { margin-bottom: 0; }
-    .bubble code {
-      background: rgba(0,0,0,0.07);
-      padding: 1px 4px;
-      border-radius: 4px;
-      font-size: 0.85em;
-    }
-    .bubble.user code { background: rgba(255,255,255,0.2); }
-
-    /* Chat input row */
+    .bubble.user code { background: rgba(255, 255, 255, .2); }
+    .bubble.user a.ts { background: rgba(255, 255, 255, .2); color: inherit; }
+    .err-text { color: var(--danger); }
     .chat-input-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
+      display: flex; gap: 8px; align-items: flex-end; margin-top: 10px;
+      padding: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      transition: border-color .15s, box-shadow .15s;
     }
+    .chat-input-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
     textarea#chat-input {
-      flex: 1;
-      padding: 10px 14px;
-      border: 1px solid #d0d0d0;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-family: inherit;
-      resize: none;
-      outline: none;
-      transition: border-color 0.2s;
-      background: #fafafa;
-      min-height: 42px;
-      max-height: 120px;
+      flex: 1; padding: 9px 10px; border: 0; outline: none; background: transparent; resize: none;
+      font: inherit; font-size: 0.92rem; color: var(--text); min-height: 40px; max-height: 140px;
     }
-    textarea#chat-input:focus { border-color: #3b82f6; background: #fff; }
+    textarea#chat-input::placeholder { color: var(--text-3); }
+    #send-btn { width: 40px; padding: 0; border-radius: 10px; }
 
-    /* ── Spinner ── */
-    .spinner {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border: 2px solid rgba(255,255,255,0.4);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin-right: 6px;
-      vertical-align: middle;
+    /* ── Spinners ────────────────────────────────────────────────────────── */
+    .spinner, .spin-dark {
+      display: inline-block; width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff;
+      animation: spin .7s linear infinite;
     }
+    .spin-dark { width: 14px; height: 14px; border-color: var(--accent-border); border-top-color: var(--accent); }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .thinking { display: flex; gap: 5px; align-items: center; padding: 14px 16px; }
+    .thinking span { width: 7px; height: 7px; background: var(--text-3); border-radius: 50%; animation: bounce 1.2s infinite; }
+    .thinking span:nth-child(2) { animation-delay: .2s; }
+    .thinking span:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(.7); opacity: .5; } 40% { transform: scale(1); opacity: 1; } }
 
-    /* ── Thinking indicator ── */
-    .thinking {
-      display: flex;
-      gap: 5px;
-      align-items: center;
-      padding: 10px 14px;
+    /* ── Drawer & dialog ─────────────────────────────────────────────────── */
+    #history-overlay { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 30; }
+    #history-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); z-index: 31;
+      display: flex; flex-direction: column;
+      background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+      transform: translateX(100%); transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+      padding-top: env(safe-area-inset-top);
     }
-    .thinking span {
-      width: 7px;
-      height: 7px;
-      background: #9ca3af;
-      border-radius: 50%;
-      animation: bounce 1.2s infinite;
+    #history-drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px 20px; }
+    .drawer-head h2 { font-size: 1.05rem; font-weight: 700; }
+    .drawer-search {
+      margin: 6px 20px 8px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text-3);
     }
-    .thinking span:nth-child(2) { animation-delay: 0.2s; }
-    .thinking span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
-      40% { transform: scale(1); opacity: 1; }
+    .drawer-search:focus-within { border-color: var(--accent); }
+    #history-search { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 0.88rem; color: var(--text); }
+    #history-list { flex: 1; overflow-y: auto; padding: 4px 10px 24px; list-style: none; }
+    #history-list li { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; }
+    #history-list li:hover { background: var(--surface-2); }
+    #history-list li.active { background: var(--accent-soft); }
+    .h-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: grid; place-items: center; background: var(--surface-2); color: var(--text-2);
+    }
+    #history-list li:hover .h-icon { background: var(--surface-3); }
+    .h-icon.yt { color: #ef4444; }
+    .h-icon.bili { color: #00a1d6; }
+    .h-main { flex: 1; min-width: 0; }
+    .h-title { font-size: 0.88rem; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.45; }
+    .h-meta { font-size: 0.74rem; color: var(--text-3); margin-top: 2px; }
+    .h-del { height: 30px; width: 30px; padding: 0; background: none; color: var(--text-3); visibility: hidden; }
+    #history-list li:hover .h-del { visibility: visible; }
+    .h-del:hover { color: var(--danger); background: var(--danger-soft); }
+    @media (hover: none) { .h-del { visibility: visible; } }
+    #history-empty { padding: 28px 22px; color: var(--text-3); font-size: 0.88rem; text-align: center; }
+
+    dialog#import-dialog {
+      margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 0;
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
+    }
+    dialog#import-dialog::backdrop, dialog#copy-dialog::backdrop { background: var(--overlay); }
+    dialog#copy-dialog {
+      margin: auto; width: min(640px, calc(100vw - 32px));
+      border: 1px solid var(--border); border-radius: 18px; padding: 0;
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
+    }
+    #copy-area {
+      width: 100%; height: 40vh; margin-top: 10px; padding: 10px 12px; resize: vertical;
+      font: inherit; font-size: 0.82rem; line-height: 1.6; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 6px 22px; }
+    .dlg-head h2 { font-size: 1.05rem; }
+    .dlg-tabs { display: flex; gap: 4px; margin: 8px 22px 0; padding: 4px; background: var(--surface-2); border-radius: 10px; }
+    .dlg-tabs button { flex: 1; height: 32px; font-size: 0.82rem; font-weight: 500; background: none; color: var(--text-2); border-radius: 7px; }
+    .dlg-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+    .dlg-body { padding: 16px 22px 22px; font-size: 0.88rem; color: var(--text-2); line-height: 1.7; }
+    .dlg-body ol { padding-left: 20px; display: grid; gap: 8px; }
+    .dlg-body b { color: var(--text); font-weight: 600; }
+    .dlg-body .note { margin-top: 14px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; font-size: 0.8rem; }
+    .copy-field {
+      display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 4px 4px 10px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .copy-field code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.78rem; color: var(--text); overflow-x: auto; white-space: nowrap; }
+    .bookmarklet {
+      display: inline-flex; align-items: center; gap: 6px; margin: 4px 0; padding: 7px 14px;
+      background: var(--accent); color: var(--accent-text); border-radius: 999px;
+      font-weight: 600; text-decoration: none; cursor: grab;
+    }
+
+    /* ── Scrollbars ──────────────────────────────────────────────────────── */
+    #messages-area::-webkit-scrollbar, #transcript-panel::-webkit-scrollbar,
+    #jobs-list::-webkit-scrollbar, #history-list::-webkit-scrollbar { width: 6px; }
+    #messages-area::-webkit-scrollbar-thumb, #transcript-panel::-webkit-scrollbar-thumb,
+    #jobs-list::-webkit-scrollbar-thumb, #history-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+
+    /* ── Small screens ───────────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      body { font-size: 14.5px; }
+      header { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); gap: 6px; }
+      header .subtitle, .hide-sm { display: none; }
+      main { padding-top: 16px; gap: 14px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+      .card { padding: 16px; border-radius: 14px; }
+      .input-card { padding: 10px; }
+      .input-row { flex-wrap: wrap; }
+      .url-wrap { flex-basis: 100%; }
+      #summarize-btn, #queue-btn, #cancel-btn { flex: 1; height: 44px; }
+      #hero { padding-top: 6px; }
+      .features { gap: 12px 16px; }
+      .bubble { max-width: 94%; }
+      #transcript-panel .tr-row { grid-template-columns: 1fr; gap: 2px; }
+      #transcript-panel .tr-body { padding: 4px 14px 10px; }
     }
   </style>
 </head>
 <body>
 
 <header>
-  <span style="font-size:1.4rem">🎬</span>
-  <div>
-    <h1>BiliSpeed</h1>
-  </div>
-  <span class="subtitle">B站视频总结助手</span>
+  <img class="logo" src="/static/icons/icon-192.png" alt="" />
+  <h1>BiliSpeed</h1>
+  <span class="subtitle">视频总结助手</span>
+  <span class="spacer"></span>
+  <span class="badge-offline" id="offline-badge" hidden>离线</span>
+  <button class="btn-ghost btn-sm" id="install-btn" onclick="installApp()" hidden><i data-icon="download"></i><span class="hide-sm">安装应用</span></button>
+  <button class="btn-ghost btn-sm" onclick="openImport()" title="从其他 App 转发链接"><i data-icon="share"></i><span class="hide-sm">转发导入</span></button>
+  <button class="btn-ghost btn-sm" id="history-btn" onclick="openHistory()"><i data-icon="history"></i><span class="hide-sm">历史</span></button>
+  <button class="btn-ghost btn-sm btn-icon" id="theme-btn" onclick="toggleTheme()" title="切换深色 / 浅色"><i data-icon="moon"></i></button>
 </header>
 
 <main>
+  <section id="hero">
+    <h2>把长视频变成可跳转的笔记</h2>
+    <p>粘贴 B站 / YouTube 链接，AI 生成带时间戳的总结，还能继续追问</p>
+  </section>
+
   <!-- Input section -->
-  <div class="card">
+  <div class="card input-card">
     <div class="input-row">
       <div class="url-wrap">
-        <input type="text" id="url-input" placeholder="粘贴 B站视频链接，例如 https://www.bilibili.com/video/BV..." />
-        <button id="clear-btn" title="清除" onclick="clearUrl()">✕</button>
+        <i data-icon="link"></i>
+        <input type="text" id="url-input" placeholder="粘贴视频链接，多个链接会进入后台队列" autocomplete="off" />
+        <button id="clear-btn" title="清除" onclick="clearUrl()"><i data-icon="x"></i></button>
+        <button class="btn-ghost" id="paste-btn" title="粘贴剪贴板" onclick="pasteUrl()"><i data-icon="clipboard"></i><span class="hide-sm">粘贴</span></button>
       </div>
-      <button class="btn-secondary" id="paste-btn" title="粘贴剪贴板" onclick="pasteUrl()">📋 粘贴</button>
-      <button class="btn-primary" id="summarize-btn" onclick="handleSummarize()">总结 ▶</button>
+      <button class="btn-primary" id="summarize-btn" onclick="handleSummarize()"></button>
+      <button class="btn-secondary" id="cancel-btn" onclick="cancelSummarize()" style="display:none;">取消</button>
+      <button class="btn-secondary" id="queue-btn" onclick="queueFromInput()" title="放到后台处理，可同时处理多个视频"><i data-icon="plus"></i>加入队列</button>
+    </div>
+    <div class="input-foot">
+      <span class="hint hide-sm">Enter 立即总结 · 一次粘贴多个链接会并行处理</span>
+      <button class="link-btn" onclick="openImport()"><i data-icon="share" data-size="13"></i>在手机上转发链接导入</button>
     </div>
     <div id="error-banner">
       <span id="error-text"></span>
-      <button class="close-btn" onclick="hideError()">✕</button>
+      <button class="close-btn" onclick="hideError()"><i data-icon="x"></i></button>
     </div>
     <div id="status-msg"></div>
+  </div>
+
+  <!-- Background jobs -->
+  <div class="card" id="jobs-section">
+    <div class="jobs-head">
+      <h2><i data-icon="layers"></i>后台任务 <span id="jobs-summary"></span></h2>
+      <button class="btn-ghost btn-sm" onclick="clearFinishedJobs()">清除已完成</button>
+    </div>
+    <ul id="jobs-list"></ul>
+  </div>
+
+  <!-- Empty state: recent summaries -->
+  <section id="recent">
+    <div class="section-title">最近</div>
+    <div class="recent-grid" id="recent-grid"></div>
+  </section>
+  <div class="features" id="features">
+    <span><i data-icon="clock"></i>时间戳一键跳转</span>
+    <span><i data-icon="cpu"></i>本地 GPU 转写无字幕视频</span>
+    <span><i data-icon="message"></i>基于原文追问</span>
+    <span><i data-icon="wifi-off"></i>离线查看历史</span>
   </div>
 
   <!-- Content row: player (left) + summary (right) -->
   <div id="content-row">
 
     <div class="card" id="player-section">
-      <div class="section-title" style="margin-bottom:12px;">视频播放</div>
       <div class="player-wrap">
         <iframe id="bili-player" allowfullscreen scrolling="no" allow="autoplay; fullscreen"></iframe>
       </div>
     </div>
 
     <div class="card" id="summary-section">
-    <div class="section-title">视频信息</div>
-    <div id="video-title">
-      📺 <span id="title-text"></span>
-      <button class="btn-secondary" id="transcript-btn" onclick="toggleTranscript()"
-        style="font-size:0.78rem;padding:4px 10px;margin-left:auto;font-weight:500;">📄 查看原文</button>
-      <a id="notes-btn" href="/notes" target="_blank"
-        style="display:none;font-size:0.78rem;padding:4px 10px;font-weight:500;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;white-space:nowrap;margin-left:8px;">📝 打开笔记</a>
-    </div>
-    <div id="transcript-panel"></div>
-    <div class="section-title">内容总结</div>
-    <div id="summary-content"></div>
-  </div><!-- /#summary-section -->
+      <div id="video-title">
+        <span id="title-text"></span>
+        <span class="badge" id="cached-badge" style="display:none;"><i data-icon="check" data-size="12"></i>已缓存</span>
+      </div>
+      <div id="summary-actions">
+        <button class="btn-secondary btn-sm" id="transcript-btn" onclick="toggleTranscript()"></button>
+        <button class="btn-secondary btn-sm" id="ts-toggle-btn" onclick="toggleTimestamps()" style="display:none;"></button>
+        <button class="btn-secondary btn-sm" id="copy-btn" onclick="copySummary()"></button>
+        <button class="btn-secondary btn-sm" id="claude-copy-btn" onclick="copyForClaude()" title="复制完整文字稿（带时间戳和提示语），粘贴到 Claude 里提问"></button>
+        <button class="btn-secondary btn-sm" id="download-btn" onclick="downloadSummary()"><i data-icon="download"></i>导出</button>
+        <button class="btn-ghost btn-sm" id="regen-btn" onclick="regenerate()" title="重新生成总结（复用已有文字稿）"><i data-icon="refresh"></i>重新生成</button>
+        <a id="notes-btn" href="/notes" target="_blank" class="btn btn-primary btn-sm"><i data-icon="pen"></i>打开笔记</a>
+      </div>
+      <div id="transcript-panel"></div>
+      <div id="summary-content"></div>
+    </div><!-- /#summary-section -->
 
   </div><!-- /#content-row -->
 
   <!-- Chat section -->
   <div class="card" id="chat-section">
     <div class="chat-header">
-      <h2>💬 继续提问</h2>
-      <button class="btn-secondary" onclick="resetAll()" style="font-size:0.82rem;padding:6px 14px;">换个视频</button>
+      <h2><i data-icon="message"></i>继续提问</h2>
+      <button class="btn-ghost btn-sm" onclick="resetAll()"><i data-icon="plus"></i>换个视频</button>
     </div>
     <div id="messages-area"></div>
     <div class="chat-input-row">
-      <textarea id="chat-input" rows="1" placeholder="输入问题，Enter 发送，Shift+Enter 换行…"></textarea>
-      <button class="btn-primary" id="send-btn" onclick="handleChat()">发送 ▶</button>
+      <textarea id="chat-input" rows="1" placeholder="问点什么… Enter 发送，Shift+Enter 换行"></textarea>
+      <button class="btn-primary" id="send-btn" onclick="handleChat()" title="发送"></button>
     </div>
   </div>
 </main>
 
+<!-- History drawer -->
+<div id="history-overlay" onclick="closeHistory()"></div>
+<aside id="history-drawer" aria-label="历史记录">
+  <div class="drawer-head">
+    <h2>历史记录</h2>
+    <button class="btn-ghost btn-sm btn-icon" onclick="closeHistory()" title="关闭"><i data-icon="x"></i></button>
+  </div>
+  <label class="drawer-search"><i data-icon="search"></i><input type="text" id="history-search" placeholder="搜索标题…" /></label>
+  <ul id="history-list"></ul>
+  <div id="history-empty" style="display:none;">还没有总结过视频</div>
+</aside>
+
+<!-- Manual copy fallback (clipboard API refused, e.g. some in-app browsers) -->
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <div class="dlg-head">
+    <h2 id="copy-title">复制全文</h2>
+    <button class="btn-ghost btn-sm btn-icon" onclick="$('copy-dialog').close()" title="关闭"><i data-icon="x"></i></button>
+  </div>
+  <div class="dlg-body">
+    <p>浏览器没有允许自动复制。文字已经全部选中，点下面的按钮，或按 Ctrl+C（手机上长按 → 拷贝）。</p>
+    <textarea id="copy-area" readonly></textarea>
+    <button class="btn-primary" id="copy-area-btn" style="width:100%;margin-top:10px" onclick="copyFromDialog()"></button>
+  </div>
+</dialog>
+
+<!-- Import-by-sharing help -->
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <div class="dlg-head">
+    <h2 id="import-title">转发链接到 BiliSpeed</h2>
+    <button class="btn-ghost btn-sm btn-icon" onclick="closeImport()" title="关闭"><i data-icon="x"></i></button>
+  </div>
+  <div class="dlg-tabs" role="tablist">
+    <button role="tab" data-tab="ios" aria-selected="true">iPhone</button>
+    <button role="tab" data-tab="android" aria-selected="false">Android</button>
+    <button role="tab" data-tab="desktop" aria-selected="false">电脑浏览器</button>
+  </div>
+  <div class="dlg-body" data-panel="ios">
+    <p>用「快捷指令」把 B站 / YouTube App 里分享出来的链接直接送进后台队列，不用打开 BiliSpeed。</p>
+    <ol style="margin-top:10px">
+      <li>打开 <b>快捷指令</b> App → 右上角 <b>＋</b> 新建，命名为 <b>BiliSpeed</b>。</li>
+      <li>点底部 <b>ⓘ</b>，打开 <b>在共享表单中显示</b>，接收类型只勾选 <b>URL</b> 和 <b>文本</b>。</li>
+      <li>添加操作 <b>获取 URL 内容</b>：
+        <div class="copy-field"><code id="api-url"></code><button class="btn-ghost btn-sm" onclick="copyText('api-url', this)">复制</button></div>
+        展开选项：方法选 <b>POST</b>；<b>头部</b>添加 <b>Authorization</b>，值为 <b>Bearer</b>＋空格＋访问令牌（电脑上 .env 里的 BILISPEED_ACCESS_TOKEN）；请求体选 <b>JSON</b>，添加字段 <b>text</b>（文本），值选变量 <b>快捷指令输入</b>。</li>
+      <li>再添加 <b>显示通知</b>，内容写「已加入 BiliSpeed」。</li>
+      <li>以后在 B站 App 里点 <b>分享 → 更多 → BiliSpeed</b> 即可。</li>
+    </ol>
+    <div class="note" id="ios-note"></div>
+  </div>
+  <div class="dlg-body" data-panel="android" hidden>
+    <ol>
+      <li>用 Chrome 打开 BiliSpeed，点 <b>安装应用</b>（或菜单 → 添加到主屏幕）。</li>
+      <li>在 B站 / YouTube App 里点 <b>分享</b>，选择 <b>BiliSpeed</b>，链接会自动加入后台队列。</li>
+    </ol>
+    <div class="note">安卓安装需要通过 HTTPS 访问 BiliSpeed（见 iPhone 页说明的 Tailscale 地址）。</div>
+  </div>
+  <div class="dlg-body" data-panel="desktop" hidden>
+    <p>把下面这个按钮<b>拖到浏览器书签栏</b>。在任意 B站 / YouTube 视频页点一下书签，就会把当前视频加入 BiliSpeed 队列。</p>
+    <p style="margin:12px 0"><a class="bookmarklet" id="bookmarklet" href="#" onclick="return false"><i data-icon="plus" data-size="14"></i>存到 BiliSpeed</a></p>
+    <div class="note">也可以直接把链接粘贴到输入框；一次粘贴多个链接会自动进入后台队列。</div>
+  </div>
+</dialog>
+
 <script>
+  // ── Icons (Lucide-style, stroke = currentColor) ──────────────────────────
+  const ICONS = {
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+    download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+    share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+    tv: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/>',
+    youtube: '<path d="M2.5 17a24 24 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49 49 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24 24 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49 49 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>',
+    layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+    'wifi-off': '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8a15 15 0 0 0-11.3-3.7M12 20h.01"/>',
+    hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
+  };
+  function icon(name, size = 16) {
+    return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  }
+  function hydrateIcons(root = document) {
+    root.querySelectorAll('i[data-icon]').forEach((el) => {
+      el.outerHTML = icon(el.dataset.icon, +(el.dataset.size || 16));
+    });
+  }
+  const label = (name, text) => icon(name) + `<span>${text}</span>`;
+  hydrateIcons();
+
+  // Remote access: if the login cookie is missing/expired, go log in instead of failing quietly
+  const _fetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await _fetch(...args);
+    if (res.status === 401 && new URL(res.url, location.href).origin === location.origin) {
+      location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
+    }
+    return res;
+  };
   let sessionId = null;
   let videoUrl = null;
   let bvid = null;
+  let biliPage = 1;
   let platform = null;   // 'bilibili' | 'youtube' | null
   let ytVideoId = null;
   let streamingSummary = '';
+  let currentTitle = '';
+  let summarizeAbort = null;
+
+  const $ = (id) => document.getElementById(id);
 
   function detectPlatform(url) {
     if (/bilibili\.com|b23\.tv/i.test(url)) return 'bilibili';
@@ -455,159 +758,256 @@
   }
 
   function extractBvid(url) {
-    const m = url.match(/\/video\/(BV[a-zA-Z0-9]+)/i);
+    const m = url.match(/(BV[a-zA-Z0-9]{10})/);
     return m ? m[1] : null;
+  }
+
+  function extractBiliPage(url) {
+    const m = url.match(/[?&]p=(\d+)/);
+    return m ? parseInt(m[1]) : 1;
   }
 
   function extractYoutubeId(url) {
-    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     return m ? m[1] : null;
   }
 
+  function biliSrc(secs, autoplay) {
+    return `https://player.bilibili.com/player.html?bvid=${bvid}&page=${biliPage}&t=${secs}&autoplay=${autoplay ? 1 : 0}`;
+  }
+
+  // Returns true if a player was shown. Safe to call again with a resolved URL.
   function initPlayer(url) {
-    const iframe = document.getElementById('bili-player');
-    platform = detectPlatform(url);
-    if (platform === 'bilibili') {
-      bvid = extractBvid(url);
-      if (bvid) {
-        iframe.src = `https://player.bilibili.com/player.html?bvid=${bvid}&page=1&t=0&autoplay=0`;
-        document.getElementById('player-section').style.display = 'block';
-      }
-    } else if (platform === 'youtube') {
-      ytVideoId = extractYoutubeId(url);
-      if (ytVideoId) {
-        iframe.src = `https://www.youtube.com/embed/${ytVideoId}?enablejsapi=1`;
-        document.getElementById('player-section').style.display = 'block';
-      }
+    const iframe = $('bili-player');
+    const p = detectPlatform(url);
+    if (p === 'bilibili') {
+      const id = extractBvid(url);
+      if (!id) return false;
+      const page = extractBiliPage(url);
+      if (id === bvid && page === biliPage && iframe.src) return true;
+      platform = p; bvid = id; biliPage = page;
+      iframe.src = biliSrc(0, false);
+    } else if (p === 'youtube') {
+      const id = extractYoutubeId(url);
+      if (!id) return false;
+      if (id === ytVideoId && iframe.src) return true;
+      platform = p; ytVideoId = id;
+      iframe.src = `https://www.youtube.com/embed/${id}?enablejsapi=1`;
+    } else {
+      return false;
     }
+    $('player-section').style.display = 'block';
+    return true;
   }
 
   function seekTo(secs) {
-    const iframe = document.getElementById('bili-player');
+    const iframe = $('bili-player');
     if (platform === 'youtube') {
       iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [secs, true] }), 'https://www.youtube.com');
       iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
-    } else {
-      iframe.src = `https://player.bilibili.com/player.html?bvid=${bvid}&page=1&t=${secs}&autoplay=1`;
+    } else if (bvid) {
+      iframe.src = biliSrc(secs, true);
     }
-    document.getElementById('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Only scroll when the player is out of view (side-by-side layout keeps it sticky)
+    const r = $('player-section').getBoundingClientRect();
+    if (r.bottom < 60 || r.top > window.innerHeight) {
+      $('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
-
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   function showError(msg) {
-    document.getElementById('error-text').textContent = msg;
-    document.getElementById('error-banner').style.display = 'block';
+    $('error-text').textContent = msg;
+    $('error-banner').style.display = 'block';
   }
 
   function hideError() {
-    document.getElementById('error-banner').style.display = 'none';
+    $('error-banner').style.display = 'none';
   }
 
   function setStatus(msg) {
-    document.getElementById('status-msg').textContent = msg;
+    $('status-msg').textContent = msg;
   }
 
   function setSummarizeLoading(loading) {
-    const btn = document.getElementById('summarize-btn');
-    if (loading) {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span>处理中…';
-    } else {
-      btn.disabled = false;
-      btn.innerHTML = '总结 ▶';
-    }
+    const btn = $('summarize-btn');
+    btn.disabled = loading;
+    btn.innerHTML = loading ? '<span class="spinner"></span><span>处理中</span>' : label('sparkles', '总结');
+    $('cancel-btn').style.display = loading ? '' : 'none';
+    syncEmpty();
   }
 
   function setSendLoading(loading) {
-    const btn = document.getElementById('send-btn');
-    const input = document.getElementById('chat-input');
-    btn.disabled = loading;
-    input.disabled = loading;
-    btn.innerHTML = loading ? '<span class="spinner"></span>' : '发送 ▶';
+    $('send-btn').disabled = loading;
+    $('chat-input').disabled = loading;
+    $('send-btn').innerHTML = loading ? '<span class="spinner"></span>' : icon('send', 17);
   }
 
   function scrollMessages() {
-    const area = document.getElementById('messages-area');
+    const area = $('messages-area');
     area.scrollTop = area.scrollHeight;
   }
 
   function addBubble(role, htmlContent) {
-    const area = document.getElementById('messages-area');
     const div = document.createElement('div');
     div.className = `bubble ${role}`;
     div.innerHTML = htmlContent;
-    area.appendChild(div);
+    $('messages-area').appendChild(div);
     scrollMessages();
     return div;
   }
 
   function addThinking() {
-    const area = document.getElementById('messages-area');
     const div = document.createElement('div');
     div.className = 'bubble assistant thinking';
     div.id = 'thinking-bubble';
     div.innerHTML = '<span></span><span></span><span></span>';
-    area.appendChild(div);
+    $('messages-area').appendChild(div);
     scrollMessages();
   }
 
   function removeThinking() {
-    const el = document.getElementById('thinking-bubble');
+    const el = $('thinking-bubble');
     if (el) el.remove();
   }
 
-  function renderMd(text) {
-    return marked.parse(text || '');
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // Turn [HH:MM:SS] into timestamp pills that seek the embedded player
+  // LLM output may echo text from subtitles, so it is sanitized before hitting the DOM.
+  function renderMd(text) {
+    return DOMPurify.sanitize(marked.parse(text || ''));
+  }
+
+  // Turn [HH:MM:SS] / [MM:SS] into timestamp pills that seek the embedded player
   function linkifyTimestamps(html) {
     if (!videoUrl) return html;
-    return html.replace(/\[(\d{2}):(\d{2}):(\d{2})\]/g, (_, h, m, s) => {
-      const secs = parseInt(h) * 3600 + parseInt(m) * 60 + parseInt(s);
-      const style = `color:#3b82f6;text-decoration:none;font-size:0.82em;
-        padding:1px 6px;background:#eff6ff;border-radius:4px;
-        border:1px solid #bfdbfe;white-space:nowrap;cursor:pointer;`;
-      if (bvid) {
-        return `<a onclick="seekTo(${secs})" style="${style}" title="在播放器中跳到此处">[${h}:${m}:${s}]</a>`;
+    return html.replace(/\[(?:(\d{1,2}):)?(\d{2}):(\d{2})\]/g, (match, h, m, s) => {
+      const secs = parseInt(h || 0) * 3600 + parseInt(m) * 60 + parseInt(s);
+      if (bvid || ytVideoId) {
+        return `<a class="ts" onclick="seekTo(${secs})" title="在播放器中跳到此处">${match}</a>`;
       }
-      // Fallback for non-BV URLs (short links etc.) — open in new tab
       const base = videoUrl.split('?')[0];
-      if (!/^https?:\/\//i.test(base)) return `[${h}:${m}:${s}]`;
-      return `<a href="${base}?t=${secs}" target="_blank" rel="noopener" style="${style}" title="在B站中打开">[${h}:${m}:${s}]</a>`;
+      if (!/^https?:\/\//i.test(base)) return match;
+      return `<a class="ts" href="${escHtml(base)}?t=${secs}" target="_blank" rel="noopener" title="在新标签页打开">${match}</a>`;
     });
+  }
+
+  // Consume an SSE response body, calling onEvent(data) per `data:` line.
+  async function readSSE(res, onEvent) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        const line = part.trim();
+        if (!line.startsWith('data: ')) continue;
+        let data;
+        try { data = JSON.parse(line.slice(6)); } catch { continue; }
+        if (onEvent(data) === false) return;
+      }
+    }
+  }
+
+  function setUrlParam(id) {
+    const u = new URL(location.href);
+    if (id) u.searchParams.set('s', id); else u.searchParams.delete('s');
+    history.replaceState(null, '', u);
+  }
+
+  // ── Render a finished session (fresh, cached, or from history) ───────────
+
+  function showSession(data, { cached = false } = {}) {
+    sessionId = data.session_id;
+    currentTitle = data.title || '';
+    streamingSummary = data.summary || '';
+    if (data.url) {
+      videoUrl = data.url;
+      initPlayer(data.url);
+    }
+    document.title = currentTitle ? `${currentTitle} – BiliSpeed` : 'BiliSpeed – 视频总结助手';
+    $('title-text').textContent = currentTitle;
+    $('cached-badge').style.display = cached ? '' : 'none';
+    $('summary-content').innerHTML = linkifyTimestamps(renderMd(streamingSummary));
+    $('content-row').style.display = 'flex';
+    $('summary-actions').style.display = 'flex';
+
+    const notesBtn = $('notes-btn');
+    notesBtn.href = '/notes?videoUrl=' + encodeURIComponent(videoUrl || '') + '&title=' + encodeURIComponent(currentTitle);
+    notesBtn.style.display = 'inline-flex';
+
+    const area = $('messages-area');
+    area.innerHTML = '';
+    addBubble('assistant', renderMd('你好！我已经读完这个视频了 😊\n\n有什么问题都可以问我，比如：\n- 视频主要讲了什么？\n- 有哪些具体操作步骤？\n- 给我看看原始文稿'));
+    for (const m of data.messages || []) {
+      addBubble(m.role, m.role === 'assistant' ? linkifyTimestamps(renderMd(m.content)) : renderMd(m.content));
+    }
+    $('chat-section').style.display = 'block';
+    setUrlParam(sessionId);
+    syncEmpty();
+  }
+
+  // Clear result panels but keep the URL input.
+  function clearResults() {
+    $('content-row').style.display = 'none';
+    $('player-section').style.display = 'none';
+    $('chat-section').style.display = 'none';
+    $('transcript-panel').style.display = 'none';
+    $('summary-actions').style.display = 'none';
+    $('cached-badge').style.display = 'none';
+    $('summary-content').innerHTML = '';
+    $('title-text').textContent = '';
+    $('bili-player').src = 'about:blank';
+    $('transcript-btn').innerHTML = label('file', '查看原文');
+    $('ts-toggle-btn').style.display = 'none';
+    $('ts-toggle-btn').innerHTML = label('clock', '隐藏时间戳');
+    $('messages-area').innerHTML = '';
+    $('notes-btn').style.display = 'none';
+    sessionId = null;
+    videoUrl = null;
+    bvid = null;
+    biliPage = 1;
+    platform = null;
+    ytVideoId = null;
+    streamingSummary = '';
+    currentTitle = '';
+    transcriptLoaded = false;
+    rawTranscript = null;
+    showTimestamps = true;
+    document.title = 'BiliSpeed – 视频总结助手';
+    setUrlParam(null);
+    syncEmpty();
   }
 
   // ── Summarize (SSE streaming) ─────────────────────────────────────────────
 
-  async function handleSummarize() {
-    if (handleSummarize._running) return;
-    handleSummarize._running = true;
-    const url = document.getElementById('url-input').value.trim();
-    if (!url) { showError('请输入 B站视频链接'); handleSummarize._running = false; return; }
+  async function handleSummarize({ force = false } = {}) {
+    const many = extractAllUrls($('url-input').value);
+    // Several links, or one already streaming in the foreground → hand off to the background queue
+    const busyWithOther = summarizeAbort && many.length && many[0] !== videoUrl && many[0] !== $('url-input').dataset.running;
+    if (many.length > 1 || busyWithOther) { queueFromInput(); return; }
+    if (summarizeAbort) return;
+    const url = $('url-input').value.trim();
+    if (!url) { showError('请输入 B站 / YouTube 视频链接'); return; }
+    if (!/^https?:\/\//i.test(url) && !detectPlatform(url)) {
+      showError('这看起来不是一个视频链接');
+      return;
+    }
 
     hideError();
+    clearResults();
     setStatus('连接中...');
     setSummarizeLoading(true);
     videoUrl = url;
-
-    // Hide previous results
-    document.getElementById('content-row').style.display = 'none';
-    document.getElementById('player-section').style.display = 'none';
-    document.getElementById('chat-section').style.display = 'none';
-    document.getElementById('transcript-panel').style.display = 'none';
-    document.getElementById('summary-content').innerHTML = '';
-    document.getElementById('bili-player').src = '';
-    document.getElementById('transcript-btn').textContent = '📄 查看原文';
-    document.getElementById('messages-area').innerHTML = '';
-    sessionId = null;
-    bvid = null;
-    platform = null;
-    ytVideoId = null;
-    streamingSummary = '';
-    transcriptLoaded = false;
+    $('url-input').dataset.running = url;
+    summarizeAbort = new AbortController();
 
     // Init player immediately — no need to wait for done
     initPlayer(url);
@@ -616,7 +1016,8 @@
       const res = await fetch('/api/summarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, force }),
+        signal: summarizeAbort.signal,
       });
 
       if (!res.ok || !res.body) {
@@ -624,81 +1025,95 @@
         throw new Error(err.detail || `请求失败 (${res.status})`);
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buf = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buf += decoder.decode(value, { stream: true });
-
-        // SSE events are separated by \n\n
-        const parts = buf.split('\n\n');
-        buf = parts.pop();               // last element may be incomplete
-
-        for (const part of parts) {
-          const line = part.trim();
-          if (!line.startsWith('data: ')) continue;
-          let data;
-          try { data = JSON.parse(line.slice(6)); } catch { continue; }
-
-          if (data.step) {
-            setStatus(data.step);
-          } else if (data.token) {
-            // Show content-row on first token
-            if (document.getElementById('content-row').style.display !== 'flex') {
-              document.getElementById('title-text').textContent = '生成中…';
-              document.getElementById('content-row').style.display = 'flex';
-              document.getElementById('content-row').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-            streamingSummary += data.token;
-            document.getElementById('summary-content').innerHTML = renderMd(streamingSummary);
-          } else if (data.error) {
-            showError(data.error);
-            setStatus('');
-            setSummarizeLoading(false);
-            return;
-          } else if (data.done) {
-            sessionId = data.session_id;
-            document.getElementById('title-text').textContent = data.title;
-            // Final render with timestamp links
-            document.getElementById('summary-content').innerHTML = linkifyTimestamps(renderMd(data.summary));
-
-            // Show "open notes" button with video context
-            const notesBtn = document.getElementById('notes-btn');
-            const currentUrl = document.getElementById('url-input').value.trim();
-            const notesUrl = '/notes?videoUrl=' + encodeURIComponent(currentUrl) + '&title=' + encodeURIComponent(data.title || '');
-            notesBtn.href = notesUrl;
-            notesBtn.style.display = 'inline-block';
-
-
-            setTimeout(() => {
-              document.getElementById('chat-section').style.display = 'block';
-              addBubble('assistant', renderMd('你好！我已经读完这个视频了 😊\n\n有什么问题都可以问我，比如：\n- 视频主要讲了什么？\n- 有哪些具体操作步骤？\n- 给我看看原始文稿'));
-              document.getElementById('chat-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 400);
-
-            setStatus('');
-            setSummarizeLoading(false);
-            return;
+      let finished = false;
+      await readSSE(res, (data) => {
+        if (data.step) {
+          setStatus(data.step);
+        } else if (data.meta) {
+          // Resolved URL — makes b23.tv short links playable
+          if (data.meta.url) { videoUrl = data.meta.url; initPlayer(data.meta.url); }
+          currentTitle = data.meta.title || '';
+        } else if (data.token) {
+          if ($('content-row').style.display !== 'flex') {
+            $('title-text').textContent = currentTitle || '生成中…';
+            $('content-row').style.display = 'flex';
+            syncEmpty();
+            $('content-row').scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
+          streamingSummary += data.token;
+          $('summary-content').innerHTML = renderMd(streamingSummary);
+        } else if (data.error) {
+          showError(data.error);
+          finished = true;
+          return false;
+        } else if (data.done) {
+          showSession(data, { cached: !!data.cached });
+          if (data.cached) {
+            $('content-row').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          finished = true;
+          return false;
         }
-      }
+      });
+      if (!finished) showError('连接意外中断，请重试。');
     } catch (err) {
+      if (err.name === 'AbortError') {
+        clearResults();
+        setStatus('已取消');
+        setTimeout(() => { if ($('status-msg').textContent === '已取消') setStatus(''); }, 2000);
+        return;
+      }
       showError(err.message);
-      setStatus('');
     } finally {
+      if ($('status-msg').textContent !== '已取消') setStatus('');
       setSummarizeLoading(false);
-      handleSummarize._running = false;
+      summarizeAbort = null;
+      delete $('url-input').dataset.running;
     }
   }
 
-  // ── Chat ─────────────────────────────────────────────────────────────────
+  function cancelSummarize() {
+    if (summarizeAbort) summarizeAbort.abort();
+  }
+
+  function regenerate() {
+    if (!videoUrl) return;
+    if (!confirm('忽略缓存，重新提取字幕并生成总结？（会再次消耗 API 额度）')) return;
+    $('url-input').value = videoUrl;
+    updateClearBtn();
+    handleSummarize({ force: true });
+  }
+
+  // ── Copy / export ────────────────────────────────────────────────────────
+
+  function summaryMarkdown() {
+    return `# ${currentTitle}\n\n${videoUrl ? `> 来源：${videoUrl}\n\n` : ''}${streamingSummary}\n`;
+  }
+
+  async function copySummary() {
+    const btn = $('copy-btn');
+    try {
+      if (!(await copyLargeText(summaryMarkdown()))) return;   // manual dialog shown
+      btn.innerHTML = label('check', '已复制');
+    } catch {
+      btn.innerHTML = label('alert', '复制失败');
+    }
+    setTimeout(() => { btn.innerHTML = label('copy', '复制'); }, 1500);
+  }
+
+  function downloadSummary() {
+    const blob = new Blob([summaryMarkdown()], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (currentTitle || 'summary').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) + '.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ── Chat (SSE streaming) ─────────────────────────────────────────────────
 
   async function handleChat() {
-    const input = document.getElementById('chat-input');
+    const input = $('chat-input');
     const message = input.value.trim();
     if (!message || !sessionId) return;
 
@@ -706,28 +1121,44 @@
     input.style.height = 'auto';
     hideError();
 
-    // Show user bubble
     addBubble('user', renderMd(message));
     addThinking();
     setSendLoading(true);
 
+    let bubble = null;
+    let text = '';
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId, message }),
       });
-      const data = await res.json();
-
-      if (!res.ok) {
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || `请求失败 (${res.status})`);
       }
-
-      removeThinking();
-      addBubble('assistant', renderMd(data.response));
+      let error = null;
+      await readSSE(res, (data) => {
+        if (data.token) {
+          if (!bubble) { removeThinking(); bubble = addBubble('assistant', ''); }
+          text += data.token;
+          bubble.innerHTML = renderMd(text);
+          scrollMessages();
+        } else if (data.error) {
+          error = data.error;
+          return false;
+        } else if (data.done) {
+          return false;
+        }
+      });
+      if (error) throw new Error(error);
+      if (bubble) bubble.innerHTML = linkifyTimestamps(renderMd(text));
+      else { removeThinking(); addBubble('assistant', '<em>（空回复）</em>'); }
     } catch (err) {
       removeThinking();
-      addBubble('assistant', `<span style="color:#dc2626">❌ ${err.message}</span>`);
+      addBubble('assistant', `<span class="err-text">${escHtml(err.message)}</span>`);
+      // Let the user retry without retyping
+      if (!input.value) input.value = message;
     } finally {
       setSendLoading(false);
       input.focus();
@@ -737,111 +1168,667 @@
   // ── Raw transcript viewer ────────────────────────────────────────────────
 
   let transcriptLoaded = false;
+  let rawTranscript = null;
+  let showTimestamps = true;
+
+  // Group raw "[HH:MM:SS] text" lines into ~30 s paragraphs for reading.
+  function transcriptParagraphs(raw, blockSec = 30) {
+    const paras = [];
+    const PUNCT = /[，。！？；：、,.!?;:…）)」』"”]$/;
+    for (const line of raw.split('\n')) {
+      const t = line.trim();
+      if (!t) continue;
+      const m = t.match(/^\[(\d{2}):(\d{2}):(\d{2})\]\s*(.*)$/);
+      const secs = m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null;
+      const text = m ? m[4] : t;
+      const cur = paras[paras.length - 1];
+      if (!cur || (secs !== null && (cur.start === null || secs - cur.start >= blockSec))) {
+        paras.push({ start: secs, text });
+      } else if (text) {
+        // Short ASR lines carry no punctuation; a comma keeps merged Chinese readable
+        const cjk = /[一-鿿]$/.test(cur.text) && /^[一-鿿]/.test(text);
+        cur.text += PUNCT.test(cur.text) ? text : (cjk ? '，' : ' ') + text;
+      }
+    }
+    return paras.filter((p) => p.text);
+  }
+
+  function fmtTs(secs) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(Math.floor(secs / 3600))}:${pad(Math.floor(secs % 3600 / 60))}:${pad(secs % 60)}`;
+  }
+
+  function renderTranscript() {
+    const panel = $('transcript-panel');
+    if (!rawTranscript) return;
+    const paras = transcriptParagraphs(rawTranscript);
+    const chars = paras.reduce((n, p) => n + p.text.length, 0);
+    const canSeek = bvid || ytVideoId;
+    panel.innerHTML = `
+      <div class="tr-bar">
+        <label class="tr-search">${icon('search', 14)}<input type="text" id="tr-search" placeholder="在原文中搜索…" /></label>
+        <span class="tr-meta" id="tr-meta">${paras.length} 段 · ${chars.toLocaleString()} 字</span>
+        <button class="btn-ghost btn-sm" onclick="copyTranscript()" id="tr-copy">复制</button>
+      </div>
+      <div class="tr-body">${paras.map((p) => `
+        <div class="tr-row">
+          <div class="tr-ts">${p.start === null ? '' : canSeek
+            ? `<a class="ts" onclick="seekTo(${p.start})" title="跳到此处">${fmtTs(p.start)}</a>`
+            : `<span class="ts">${fmtTs(p.start)}</span>`}</div>
+          <p class="tr-text">${escHtml(p.text)}</p>
+        </div>`).join('')}
+      </div>`;
+    panel.classList.toggle('no-ts', !showTimestamps);
+    $('tr-search').addEventListener('input', (e) => filterTranscript(e.target.value, paras.length));
+  }
+
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function filterTranscript(q, total) {
+    q = q.trim();
+    const needle = q.toLowerCase();
+    // Highlight inside the escaped HTML, so match the escaped form of the query
+    const markRe = q ? new RegExp(escRe(escHtml(q)), 'gi') : null;
+    let shown = 0;
+    document.querySelectorAll('#transcript-panel .tr-row').forEach((row) => {
+      const p = row.querySelector('.tr-text');
+      const plain = p.textContent;
+      const hit = !q || plain.toLowerCase().includes(needle);
+      row.classList.toggle('hidden', !hit);
+      p.innerHTML = markRe && hit ? escHtml(plain).replace(markRe, (m) => `<mark>${m}</mark>`) : escHtml(plain);
+      if (hit) shown++;
+    });
+    $('tr-meta').textContent = q ? `匹配 ${shown} / ${total} 段` : `${total} 段`;
+  }
+
+  // ── Full transcript for pasting into Claude ──────────────────────────────
+
+  async function fetchTranscript() {
+    if (transcriptLoaded && rawTranscript) return rawTranscript;
+    const res = await fetch(`/api/transcript/${sessionId}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `请求失败 (${res.status})`);
+    rawTranscript = data.transcript || '';
+    transcriptLoaded = true;
+    return rawTranscript;
+  }
+
+  function transcriptForClaude(raw) {
+    const body = transcriptParagraphs(raw)
+      .map((p) => (p.start !== null ? `[${fmtTs(p.start)}] ` : '') + p.text).join('\n');
+    return `以下是视频《${currentTitle}》的完整文字稿${videoUrl ? `（${videoUrl}）` : ''}。\n`
+      + '每段开头的 [HH:MM:SS] 是视频时间戳。文字稿来自字幕或语音识别，人名和专有名词可能拼错，请结合上下文理解。'
+      + '回答时请尽量引用原话并附上时间戳。\n\n'
+      + `<transcript>\n${body}\n</transcript>\n\n我的问题：`;
+  }
+
+  // Copy text, degrading gracefully: Clipboard API → execCommand → manual dialog.
+  // Returns true when copied without user help.
+  async function copyLargeText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    if (ok) return true;
+    $('copy-area').value = text;
+    $('copy-area-btn').innerHTML = label('copy', '复制');
+    $('copy-dialog').showModal();
+    $('copy-area').focus();
+    $('copy-area').select();
+    return false;
+  }
+
+  async function copyFromDialog() {
+    const area = $('copy-area');
+    area.select();
+    let ok = false;
+    try { await navigator.clipboard.writeText(area.value); ok = true; }
+    catch { try { ok = document.execCommand('copy'); } catch {} }
+    $('copy-area-btn').innerHTML = ok ? label('check', '已复制') : label('alert', '请手动复制（Ctrl+C / 长按）');
+    if (ok) setTimeout(() => $('copy-dialog').close(), 700);
+  }
+
+  async function copyForClaude() {
+    if (!sessionId) return;
+    const btn = $('claude-copy-btn');
+    btn.disabled = true;
+    try {
+      let copied = false;
+      if (!(transcriptLoaded && rawTranscript) && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        // Hand the clipboard a promise so the write still counts as part of the tap —
+        // Safari rejects clipboard writes that happen after an await.
+        const blob = fetchTranscript().then((t) => new Blob([transcriptForClaude(t)], { type: 'text/plain' }));
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+          copied = true;
+        } catch {}
+      }
+      if (!copied) copied = await copyLargeText(transcriptForClaude(await fetchTranscript()));
+      const n = transcriptForClaude(rawTranscript).length;
+      const size = n >= 10000 ? `${(n / 10000).toFixed(1)} 万字` : `${n} 字`;
+      btn.innerHTML = label(copied ? 'check' : 'file', copied ? `已复制 ${size}` : `共 ${size}`);
+    } catch (e) {
+      btn.innerHTML = label('alert', '复制失败');
+      showError('复制失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+      setTimeout(() => { btn.innerHTML = label('sparkles', '复制全文给 Claude'); }, 2500);
+    }
+  }
+
+  async function copyTranscript() {
+    const btn = $('tr-copy');
+    const text = transcriptParagraphs(rawTranscript)
+      .map((p) => (showTimestamps && p.start !== null ? `[${fmtTs(p.start)}] ` : '') + p.text).join('\n\n');
+    btn.textContent = (await copyLargeText(text)) ? '已复制' : '复制';
+    setTimeout(() => { btn.textContent = '复制'; }, 1500);
+  }
+
+  function toggleTimestamps() {
+    showTimestamps = !showTimestamps;
+    $('ts-toggle-btn').innerHTML = label('clock', showTimestamps ? '隐藏时间戳' : '显示时间戳');
+    $('transcript-panel').classList.toggle('no-ts', !showTimestamps);
+  }
 
   async function toggleTranscript() {
     if (!sessionId) return;
-    const panel = document.getElementById('transcript-panel');
-    const btn = document.getElementById('transcript-btn');
-    const isVisible = panel.style.display === 'block';
+    const panel = $('transcript-panel');
+    const btn = $('transcript-btn');
+    const tsBtn = $('ts-toggle-btn');
 
-    if (isVisible) {
+    if (panel.style.display === 'block') {
       panel.style.display = 'none';
-      btn.textContent = '📄 查看原文';
+      tsBtn.style.display = 'none';
+      btn.innerHTML = label('file', '查看原文');
       return;
     }
 
+    panel.style.display = 'block';
     if (!transcriptLoaded) {
       panel.textContent = '加载中...';
-      panel.style.display = 'block';
       try {
         const res = await fetch(`/api/transcript/${sessionId}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail);
-        const raw = data.transcript || '（无文字稿）';
-        const escaped = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        panel.innerHTML = linkifyTimestamps(escaped);
+        rawTranscript = data.transcript || '（无文字稿）';
+        renderTranscript();
         transcriptLoaded = true;
       } catch (e) {
         panel.textContent = '加载失败：' + e.message;
       }
-    } else {
-      panel.style.display = 'block';
     }
-    btn.textContent = '📄 收起原文';
+    tsBtn.style.display = '';
+    btn.innerHTML = label('file', '收起原文');
   }
+
+  // ── History ──────────────────────────────────────────────────────────────
+
+  let historyItems = [];
+
+  function fmtDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function renderHistory() {
+    const q = $('history-search').value.trim().toLowerCase();
+    const items = historyItems.filter((it) => !q || (it.title || '').toLowerCase().includes(q));
+    const list = $('history-list');
+    list.innerHTML = items.map((it) => `
+      <li data-id="${escHtml(it.id)}" class="${it.id === sessionId ? 'active' : ''}">
+        <span class="h-icon ${it.platform === 'youtube' ? 'yt' : 'bili'}">${icon(it.platform === 'youtube' ? 'youtube' : 'tv', 17)}</span>
+        <div class="h-main">
+          <div class="h-title">${escHtml(it.title || '(无标题)')}</div>
+          <div class="h-meta">${fmtDate(it.created_at)}</div>
+        </div>
+        <button class="h-del" title="删除" data-del="${escHtml(it.id)}">${icon('trash', 15)}</button>
+      </li>`).join('');
+    $('history-empty').style.display = historyItems.length ? 'none' : 'block';
+    $('history-empty').textContent = historyItems.length ? '' : '还没有总结过视频';
+    if (historyItems.length && !items.length) {
+      $('history-empty').style.display = 'block';
+      $('history-empty').textContent = '没有匹配的记录';
+    }
+  }
+
+  async function openHistory() {
+    $('history-overlay').style.display = 'block';
+    $('history-drawer').classList.add('open');
+    try {
+      const res = await fetch('/api/history');
+      historyItems = (await res.json()).items || [];
+    } catch {
+      historyItems = [];
+    }
+    renderHistory();
+  }
+
+  function closeHistory() {
+    $('history-overlay').style.display = 'none';
+    $('history-drawer').classList.remove('open');
+  }
+
+  async function loadSession(id) {
+    if (summarizeAbort) cancelSummarize();
+    hideError();
+    try {
+      const res = await fetch(`/api/session/${encodeURIComponent(id)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `请求失败 (${res.status})`);
+      clearResults();
+      $('url-input').value = data.url || '';
+      updateClearBtn();
+      showSession(data);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      showError('加载失败：' + e.message);
+      setUrlParam(null);
+    }
+  }
+
+  $('history-list').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      e.stopPropagation();
+      const id = del.dataset.del;
+      if (!confirm('删除这条记录？')) return;
+      const res = await fetch(`/api/session/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        historyItems = historyItems.filter((it) => it.id !== id);
+        renderHistory();
+        if (id === sessionId) resetAll();
+      }
+      return;
+    }
+    const li = e.target.closest('li[data-id]');
+    if (li) {
+      closeHistory();
+      loadSession(li.dataset.id);
+    }
+  });
+
+  $('history-search').addEventListener('input', renderHistory);
+
+  // ── Background jobs (parallel processing) ────────────────────────────────
+
+  let jobs = [];
+  let jobsTimer = null;
+  let jobsBooted = false;      // suppress "finished" toasts for jobs that were done before page load
+  const seenDone = new Set();   // jobs already reported as finished
+
+  const JOB_ICON = {
+    queued: icon('hourglass', 15), running: '<span class="spin-dark"></span>',
+    done: icon('check', 16), error: icon('alert', 16), cancelled: icon('ban', 15),
+  };
+
+  // Progress 0–100 parsed from the step text ("… 128/518 段（24%）"); null = unknown
+  function jobProgress(j) {
+    const m = (j.step || '').match(/（(\d+)%）/) || (j.step || '').match(/（(\d+)\/(\d+)）/);
+    if (!m) return null;
+    return m[2] ? Math.round(100 * +m[1] / Math.max(1, +m[2])) : +m[1];
+  }
+
+  function extractAllUrls(text) {
+    return [...new Set(text.match(/https?:\/\/[^\s"'<>，。】]+/g) || [])];
+  }
+
+  async function enqueueUrls(urls, { force = false } = {}) {
+    if (!urls.length) return;
+    try {
+      const res = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls, force }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `请求失败 (${res.status})`);
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      setStatus(`已加入后台队列：${urls.length} 个视频（最多同时处理 ${data.max_parallel} 个）`);
+      setTimeout(() => { if ($('status-msg').textContent.startsWith('已加入后台队列')) setStatus(''); }, 4000);
+      await refreshJobs();
+    } catch (e) {
+      showError('加入队列失败：' + e.message);
+    }
+  }
+
+  function queueFromInput() {
+    const text = $('url-input').value;
+    const urls = extractAllUrls(text);
+    if (!urls.length) { showError('请输入 B站 / YouTube 视频链接'); return; }
+    hideError();
+    enqueueUrls(urls);
+    clearUrl();
+  }
+
+  function renderJobs() {
+    $('jobs-section').style.display = jobs.length ? 'block' : 'none';
+    const active = jobs.filter((j) => j.status === 'running').length;
+    const queued = jobs.filter((j) => j.status === 'queued').length;
+    const done = jobs.filter((j) => j.status === 'done').length;
+    const failed = jobs.filter((j) => j.status === 'error').length;
+    $('jobs-summary').textContent = [
+      active && `处理中 ${active}`, queued && `排队 ${queued}`, done && `完成 ${done}`, failed && `失败 ${failed}`,
+    ].filter(Boolean).join(' · ');
+
+    $('jobs-list').innerHTML = jobs.map((j) => {
+      let step = '';
+      if (j.status === 'error') step = `<div class="j-step err" title="${escHtml(j.error || '')}">${escHtml(j.error || '失败')}</div>`;
+      else if (j.status === 'running' || j.status === 'queued') {
+        const extra = j.chars ? `（已生成 ${j.chars} 字）` : '';
+        const pct = j.status === 'running' ? jobProgress(j) : null;
+        const bar = j.status !== 'running' ? '' : pct === null
+          ? '<div class="j-bar indeterminate"><span></span></div>'
+          : `<div class="j-bar"><span style="width:${pct}%"></span></div>`;
+        step = `<div class="j-step">${escHtml(j.step || '')}${extra}</div>${bar}`;
+      } else if (j.status === 'done') step = `<div class="j-step">${j.cached ? '已有缓存' : '完成'}</div>`;
+      else if (j.status === 'cancelled') step = `<div class="j-step">已取消</div>`;
+
+      const actions = [];
+      if (j.status === 'done') actions.push(`<button class="btn-primary btn-sm" data-open="${escHtml(j.session_id)}">打开</button>`);
+      if (j.status === 'error' || j.status === 'cancelled') actions.push(`<button class="btn-secondary btn-sm" data-retry="${escHtml(j.id)}">重试</button>`);
+      actions.push(j.status === 'queued' || j.status === 'running'
+        ? `<button class="btn-ghost btn-sm" data-cancel="${escHtml(j.id)}" title="取消">取消</button>`
+        : `<button class="btn-ghost btn-sm btn-icon" data-remove="${escHtml(j.id)}" title="从列表移除">${icon('x', 15)}</button>`);
+
+      return `<li>
+        <span class="j-icon ${j.status}">${JOB_ICON[j.status] || ''}</span>
+        <div class="j-main">
+          <div class="j-title" title="${escHtml(j.url)}">${escHtml(j.title || j.url)}</div>
+          ${step}
+        </div>
+        <div class="j-actions">${actions.join('')}</div>
+      </li>`;
+    }).join('');
+  }
+
+  async function refreshJobs() {
+    try {
+      const res = await fetch('/api/jobs');
+      jobs = (await res.json()).items || [];
+    } catch {
+      return scheduleJobsPoll(5000);   // server briefly unreachable — keep trying
+    }
+    // Announce jobs that finished since the last poll
+    const newlyDone = jobs.filter((j) => j.status === 'done' && !seenDone.has(j.id));
+    newlyDone.forEach((j) => seenDone.add(j.id));
+    if (newlyDone.length && jobsBooted) {
+      setStatus(`✅ ${newlyDone.map((j) => `《${j.title}》`).join('、')} 总结完成`);
+      if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification('BiliSpeed 总结完成', { body: newlyDone.map((j) => j.title).join('\n') });
+      }
+    }
+    jobsBooted = true;
+    renderJobs();
+    const busy = jobs.some((j) => j.status === 'queued' || j.status === 'running');
+    scheduleJobsPoll(busy ? 1500 : null);
+  }
+
+  function scheduleJobsPoll(ms) {
+    clearTimeout(jobsTimer);
+    jobsTimer = ms ? setTimeout(refreshJobs, ms) : null;
+  }
+
+  async function clearFinishedJobs() {
+    await fetch('/api/jobs', { method: 'DELETE' }).catch(() => {});
+    refreshJobs();
+  }
+
+  $('jobs-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.open) {
+      loadSession(btn.dataset.open);
+    } else if (btn.dataset.cancel) {
+      await fetch(`/api/jobs/${encodeURIComponent(btn.dataset.cancel)}`, { method: 'DELETE' });
+      refreshJobs();
+    } else if (btn.dataset.remove) {
+      await fetch(`/api/jobs/${encodeURIComponent(btn.dataset.remove)}`, { method: 'DELETE' });
+      refreshJobs();
+    } else if (btn.dataset.retry) {
+      const job = jobs.find((j) => j.id === btn.dataset.retry);
+      if (!job) return;
+      await fetch(`/api/jobs/${encodeURIComponent(job.id)}`, { method: 'DELETE' });
+      enqueueUrls([job.url]);
+    }
+  });
 
   // ── URL input helpers ─────────────────────────────────────────────────────
 
   function updateClearBtn() {
-    const val = document.getElementById('url-input').value;
-    document.getElementById('clear-btn').style.display = val ? 'block' : 'none';
+    $('clear-btn').style.display = $('url-input').value ? 'inline-flex' : 'none';
   }
 
   function clearUrl() {
-    document.getElementById('url-input').value = '';
-    document.getElementById('clear-btn').style.display = 'none';
-    document.getElementById('url-input').focus();
+    $('url-input').value = '';
+    $('clear-btn').style.display = 'none';
+    $('url-input').focus();
+  }
+
+  // Pull the first URL out of share text like "【标题】 https://b23.tv/xxx"
+  function extractUrl(text) {
+    const m = text.match(/https?:\/\/[^\s"'<>，。】]+/);
+    return m ? m[0] : text.trim();
   }
 
   async function pasteUrl() {
     try {
       const text = await navigator.clipboard.readText();
-      const input = document.getElementById('url-input');
-      input.value = text.trim();
+      const urls = extractAllUrls(text);
+      if (urls.length > 1) { hideError(); enqueueUrls(urls); return; }
+      $('url-input').value = extractUrl(text);
       updateClearBtn();
-      input.focus();
+      $('url-input').focus();
     } catch {
       // Clipboard API blocked (non-HTTPS or permission denied) — focus input instead
-      document.getElementById('url-input').focus();
-      document.execCommand('paste');
-      updateClearBtn();
+      $('url-input').focus();
+      showError('浏览器不允许读取剪贴板，请按 Ctrl+V 粘贴');
     }
   }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   function resetAll() {
-    sessionId = null;
-    videoUrl = null;
-    bvid = null;
-    platform = null;
-    ytVideoId = null;
-    streamingSummary = '';
-    document.getElementById('bili-player').src = '';
-    document.getElementById('summary-content').innerHTML = '';
-    document.getElementById('content-row').style.display = 'none';
-    document.getElementById('player-section').style.display = 'none';
-    document.getElementById('url-input').value = '';
+    cancelSummarize();
+    clearResults();
+    $('url-input').value = '';
     updateClearBtn();
-    document.getElementById('summary-section').style.display = 'none';
-    document.getElementById('chat-section').style.display = 'none';
-    document.getElementById('messages-area').innerHTML = '';
-    document.getElementById('summary-content').innerHTML = '';
-    document.getElementById('title-text').textContent = '';
-    document.getElementById('notes-btn').style.display = 'none';
     hideError();
     setStatus('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    document.getElementById('url-input').focus();
+    $('url-input').focus();
   }
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
 
-  document.getElementById('url-input').addEventListener('input', updateClearBtn);
+  $('url-input').addEventListener('input', updateClearBtn);
 
-  document.getElementById('url-input').addEventListener('keydown', (e) => {
+  $('url-input').addEventListener('paste', (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    const urls = extractAllUrls(text);
+    if (urls.length > 1) {
+      e.preventDefault();
+      hideError();
+      enqueueUrls(urls);
+      return;
+    }
+    const url = extractUrl(text);
+    if (url !== text) {
+      e.preventDefault();
+      $('url-input').value = url;
+      updateClearBtn();
+    }
+  });
+
+  $('url-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); handleSummarize(); }
   });
 
-  document.getElementById('chat-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleChat(); }
+  $('chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); handleChat(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeHistory();
   });
 
   // Auto-resize textarea
-  document.getElementById('chat-input').addEventListener('input', function () {
+  $('chat-input').addEventListener('input', function () {
     this.style.height = 'auto';
     this.style.height = Math.min(this.scrollHeight, 120) + 'px';
   });
+
+  // ── Empty state, theme, import dialog ────────────────────────────────────
+
+  function syncEmpty() {
+    const busy = $('cancel-btn').style.display !== 'none';   // foreground summarize running
+    const empty = $('content-row').style.display !== 'flex' && !busy;
+    $('hero').hidden = !empty;
+    $('features').hidden = !empty;
+    $('recent').style.display = empty && $('recent-grid').children.length ? 'block' : 'none';
+  }
+
+  async function loadRecent() {
+    try {
+      const items = (await (await fetch('/api/history')).json()).items || [];
+      $('recent-grid').innerHTML = items.slice(0, 6).map((it) => `
+        <button class="recent-item" data-sid="${escHtml(it.id)}">
+          <span class="r-title">${escHtml(it.title || '(无标题)')}</span>
+          <span class="r-meta">${icon(it.platform === 'youtube' ? 'youtube' : 'tv', 13)}${fmtDate(it.created_at)}</span>
+        </button>`).join('');
+    } catch {
+      $('recent-grid').innerHTML = '';
+    }
+    syncEmpty();
+  }
+  $('recent-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sid]');
+    if (b) loadSession(b.dataset.sid);
+  });
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme
+      || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function renderThemeBtn() {
+    $('theme-btn').innerHTML = icon(currentTheme() === 'dark' ? 'sun' : 'moon', 17);
+  }
+  function toggleTheme() {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('bilispeed-theme', next); } catch {}
+    renderThemeBtn();
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderThemeBtn);
+
+  function openImport() {
+    const api = `${location.origin}/api/jobs`;
+    $('api-url').textContent = api;
+    const local = /^(localhost|127\.|\[::1\])/.test(location.host);
+    $('ios-note').innerHTML = local
+      ? '你现在用的是本机地址，手机访问不到。请在手机上用 <b>Funnel 的 HTTPS 地址</b>打开 BiliSpeed，登录后再复制上面的地址。'
+      : '这是公网地址，令牌就是唯一的门锁：不要把它发给别人。';
+    const js = `javascript:void(window.open('${location.origin}/?url='+encodeURIComponent(location.href),'_blank'))`;
+    $('bookmarklet').setAttribute('href', js);
+    $('import-dialog').showModal();
+  }
+  function closeImport() { $('import-dialog').close(); }
+  $('import-dialog').addEventListener('click', (e) => {
+    if (e.target === $('import-dialog')) closeImport();     // click on backdrop
+    const tab = e.target.closest('[data-tab]');
+    if (!tab) return;
+    document.querySelectorAll('#import-dialog [data-tab]').forEach((t) => t.setAttribute('aria-selected', t === tab));
+    document.querySelectorAll('#import-dialog [data-panel]').forEach((pnl) => { pnl.hidden = pnl.dataset.panel !== tab.dataset.tab; });
+  });
+
+  async function copyText(id, btn) {
+    try { await navigator.clipboard.writeText($(id).textContent); btn.textContent = '已复制'; }
+    catch { btn.textContent = '失败'; }
+    setTimeout(() => { btn.textContent = '复制'; }, 1500);
+  }
+
+  // Initial labels for buttons the script relabels later
+  setSummarizeLoading(false);
+  setSendLoading(false);
+  $('copy-btn').innerHTML = label('copy', '复制');
+  $('claude-copy-btn').innerHTML = label('sparkles', '复制全文给 Claude');
+  $('transcript-btn').innerHTML = label('file', '查看原文');
+  $('ts-toggle-btn').innerHTML = label('clock', '隐藏时间戳');
+  renderThemeBtn();
+  loadRecent();
+
+  // ── Boot: restore ?s=<id> or queue shared ?url= / ?text= links ─────────
+  (function boot() {
+    refreshJobs();
+    const params = new URLSearchParams(location.search);
+    const sid = params.get('s');
+    // ?url= / ?text= also arrive from the OS share sheet (manifest share_target);
+    // Bilibili shares "【标题】 https://b23.tv/xxx" as text, so pull the link out.
+    const shared = [params.get('url'), params.get('text'), params.get('title')].filter(Boolean).join(' ');
+    const sharedUrls = extractAllUrls(shared);
+    if (params.has('url') || params.has('text') || params.has('source') || params.has('history')) {
+      const clean = new URL(location.href);
+      ['url', 'text', 'title', 'source', 'history'].forEach((k) => clean.searchParams.delete(k));
+      history.replaceState(null, '', clean);   // a reload must not re-submit the share
+    }
+    if (params.has('history')) openHistory();
+    if (sid) {
+      loadSession(sid);
+    } else if (sharedUrls.length) {
+      // Shared from another app / bookmarklet: queue it so the app can be closed right away
+      enqueueUrls(sharedUrls);
+    }
+  })();
+
+  // ── PWA: service worker, install button, offline state ──────────────────
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW registration failed', e));
+    });
+  }
+
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();           // show our own button instead of the mini-infobar
+    installPrompt = e;
+    $('install-btn').hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    $('install-btn').hidden = true;
+  });
+
+  async function installApp() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    $('install-btn').hidden = true;
+  }
+
+  function updateOnline() {
+    const offline = !navigator.onLine;
+    $('offline-badge').hidden = !offline;
+    $('summarize-btn').disabled = offline || !!summarizeAbort;
+    $('queue-btn').disabled = offline;
+    $('send-btn').disabled = offline;
+  }
+  window.addEventListener('online', () => { updateOnline(); refreshJobs(); });
+  window.addEventListener('offline', updateOnline);
+  updateOnline();
 </script>
 
 </body>
