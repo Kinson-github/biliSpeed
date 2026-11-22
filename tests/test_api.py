@@ -770,3 +770,60 @@ class TestLanSpoofing:
             # other clients unaffected
             other = await c.post("/login", data={"token": "x"}, headers={"X-Forwarded-For": "198.51.100.1"})
             assert other.status_code == 401
+
+
+class TestMisdetectedAutoCaptions:
+    """Regression: Chinese audio that YouTube recognised as English (only 'en-US-orig'),
+    so every auto track was a translation of garbage. Must fall back to local ASR."""
+
+    def test_wrong_language_auto_captions_ignored(self):
+        info = {"language": "zh-Hant", "subtitles": {"live_chat": []},
+                "automatic_captions": {"en-US-orig": [], "en": [], "zh-Hans": [], "zh-Hant": []}}
+        assert main._subtitle_candidates(info) == []
+
+    def test_matching_orig_track_still_used(self):
+        info = {"language": "zh-Hant", "subtitles": {},
+                "automatic_captions": {"zh-Hant-orig": [], "zh-Hans": [], "en": []}}
+        assert main._subtitle_candidates(info)[0] == ("automatic_captions", "zh-Hant-orig")
+
+    def test_language_match_is_case_insensitive(self):
+        info = {"language": "zh-Hant", "subtitles": {"zh-Hant": []}, "automatic_captions": {}}
+        assert main._subtitle_candidates(info)[0] == ("subtitles", "zh-Hant")
+
+    def test_fallback_failure_does_not_abort(self, monkeypatch):
+        """A 429 from the subtitle-file fallback must lead to transcription, not an error."""
+        info = {"title": "t", "webpage_url": "https://www.youtube.com/watch?v=jrEiBI0r_Xo",
+                "language": "zh-Hant", "subtitles": {},
+                "automatic_captions": {"en-US-orig": [], "zh-Hans": []}}
+        monkeypatch.setattr(main, "_ydl_extract_info", lambda url, opts: info)
+        def boom(url, opts):
+            assert opts["writeautomaticsub"] is False and "-live_chat" in opts["subtitleslangs"]
+            raise RuntimeError("HTTP Error 429: Too Many Requests")
+        monkeypatch.setattr(main, "_ydl_download", boom)
+        meta, text = main._extract_subtitles_sync("https://www.youtube.com/watch?v=jrEiBI0r_Xo")
+        assert text == "" and meta["title"] == "t"
+
+
+class TestDownloadCleanup:
+    def test_failed_parallel_download_leaves_no_zero_file(self, monkeypatch, tmp_path):
+        """Regression: YouTube 403s ranged requests; the pre-sized zero file stayed behind and
+        yt-dlp then skipped the real download, so a file full of zeros was 'transcribed'."""
+        import io
+
+        class Resp(io.BytesIO):
+            def __init__(self, status, total=None):
+                super().__init__(b"")
+                self.status = status
+                self.headers = {"Content-Range": f"bytes 0-0/{total}"} if total else {}
+            def __enter__(self): return self
+            def __exit__(self, *a): self.close()
+
+        def http_get(url, headers, byte_range=None, timeout=30):
+            if byte_range == (0, 0):
+                return Resp(206, 8 * 1024 * 1024)
+            raise IOError("HTTP Error 403: Forbidden")
+        monkeypatch.setattr(main, "_http_get", http_get)
+        monkeypatch.setattr(main.time, "sleep", lambda s: None)
+        dest = tmp_path / "audio.m4a"
+        assert main._parallel_download("http://cdn/x", {}, str(dest), 4) is False
+        assert not dest.exists()

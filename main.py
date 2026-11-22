@@ -412,7 +412,8 @@ def _subtitle_candidates(info: dict) -> list[tuple[str, str]]:
     """
     video_lang = (info.get("language") or "").lower()
     if video_lang.startswith("zh"):
-        preferred = ["zh-CN", "zh-Hans", "zh", "ai-zh", "en"]
+        # The declared variant first (e.g. zh-Hant): its "-orig" track is the real recognition
+        preferred = list(dict.fromkeys([video_lang, "zh-CN", "zh-Hans", "zh", "ai-zh", "en"]))
     elif video_lang.startswith("en"):
         preferred = ["en", "en-US", "en-GB", "zh-CN", "zh-Hans", "zh", "ai-zh"]
     else:
@@ -422,7 +423,18 @@ def _subtitle_candidates(info: dict) -> list[tuple[str, str]]:
         return [l for l in (info.get(source) or {}) if l not in _NON_SUBTITLE_TRACKS]
 
     manual, auto = available("subtitles"), available("automatic_captions")
-    auto_preferred = [f"{p}-orig" for p in preferred] + preferred
+    # YouTube runs ASR in the language it *detects* ("<lang>-orig") and machine-translates
+    # every other auto track from that. When it detects the wrong language (Chinese audio
+    # recognised as English), all auto tracks are garbage — better to transcribe locally.
+    base = video_lang.split("-")[0]
+    orig_bases = {l[:-len("-orig")].split("-")[0].lower() for l in auto if l.endswith("-orig")}
+    if base and orig_bases and base not in orig_bases:
+        print(f"[warn] auto captions were recognised as {sorted(orig_bases)} but the video is "
+              f"{video_lang!r}; ignoring them (local transcription will be used)")
+        auto = []
+    by_lower = {l.lower(): l for l in manual + auto}   # match "zh-hant" to "zh-Hant"
+    preferred = [by_lower.get(p.lower(), p) for p in preferred]
+    auto_preferred = [by_lower.get(x.lower(), x) for x in [f"{p}-orig" for p in preferred] + preferred]
     order: list[tuple[str, str]] = []
     order += [("subtitles", l) for l in preferred if l in manual]
     order += [("automatic_captions", l) for l in auto_preferred if l in auto]
@@ -564,15 +576,22 @@ def _extract_subtitles_sync(url: str):
         ydl_opts2 = {
             "skip_download": True,
             "writesubtitles": True,
-            "writeautomaticsub": True,
-            "subtitleslangs": ["all"],   # grab every available language
+            # Real subtitle tracks only. Auto captions were already judged above, and asking
+            # for all of them (YouTube lists ~150 translations) gets the IP rate-limited (429).
+            "writeautomaticsub": False,
+            "subtitleslangs": ["all", *(f"-{t}" for t in _NON_SUBTITLE_TRACKS)],
             "outtmpl": outtmpl,
             "quiet": True,
             "no_warnings": True,
             "http_headers": _BILI_HEADERS,
             **_bili_cookie_opts(),
         }
-        _ydl_download(url, ydl_opts2)
+        try:
+            _ydl_download(url, ydl_opts2)
+        except Exception as e:
+            # A failed fallback must not abort the job: no subtitles -> local transcription
+            print(f"[warn] subtitle file fallback failed, will transcribe audio instead: {e}")
+            return meta, ""
 
         all_files = os.listdir(tmpdir)
         print(f"[info] yt-dlp wrote {len(all_files)} file(s): {all_files}")
@@ -665,8 +684,18 @@ def _parallel_download(media_url: str, headers: dict, dest: str, connections: in
                 time.sleep(1 + attempt)
         raise IOError(f"range {start}-{end} incomplete")
 
-    with ThreadPoolExecutor(max_workers=n) as pool:
-        list(pool.map(fetch, ranges))
+    try:
+        with ThreadPoolExecutor(max_workers=n) as pool:
+            list(pool.map(fetch, ranges))
+    except Exception as e:
+        # The file was pre-sized with zeros; leaving it behind makes yt-dlp think the
+        # download already finished (it skips existing files) -> a corrupt "audio" file.
+        print(f"[warn] parallel download failed ({e}); falling back to a normal download")
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        return False
     secs = time.time() - t0
     print(f"[info] 多线程下载完成：{total / 2**20:.1f} MB / {secs:.1f}s "
           f"({total / 2**20 / max(secs, 1e-6):.1f} MB/s, {n} 连接)")
@@ -698,6 +727,10 @@ def _download_audio_sync(url: str, tmpdir: str) -> str:
                 os.remove(dest)
     except Exception as e:
         print(f"[warn] parallel download unavailable, falling back to yt-dlp: {e}")
+    # Never hand yt-dlp a leftover partial file: it would skip the download and keep it
+    for f in os.listdir(tmpdir):
+        if f.startswith("audio."):
+            os.remove(os.path.join(tmpdir, f))
 
     _ydl_download(url, {**base_opts, "outtmpl": os.path.join(tmpdir, "audio.%(ext)s")})
 
@@ -840,7 +873,7 @@ def _whisper_transcribe_sync(audio_path: str) -> str:
 
 def _local_asr_available() -> bool:
     try:
-        with urllib.request.urlopen(f"{LOCAL_ASR_URL}/health", timeout=2) as r:
+        with urllib.request.urlopen(f"{LOCAL_ASR_URL}/health", timeout=5) as r:
             return bool(json.load(r).get("ok"))
     except Exception:
         return False
